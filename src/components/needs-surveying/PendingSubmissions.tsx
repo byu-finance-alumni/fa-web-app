@@ -7,13 +7,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/Toast";
-import { ApiClientError, clientPost } from "@/lib/api-client";
+import { ApiClientError, clientPost, clientPostJson } from "@/lib/api-client";
 import {
+  applyRequestBody,
   noChangesText,
   pendingReviewCount,
+  staleApplyMessage,
   submissionComment,
 } from "@/components/needs-surveying/pending-review";
-import type { PendingSubmissionsQueue } from "@/components/needs-surveying/use-pending-submissions";
+import type {
+  PendingSubmissionsQueue,
+  SurveyResponseItem,
+} from "@/components/needs-surveying/use-pending-submissions";
 import type { components } from "@/types/api.gen";
 import { HEADSHOT_OBJECT_POSITION } from "@/constants/headshot";
 
@@ -49,21 +54,51 @@ export function PendingSubmissions({
   emptyText?: string;
 }) {
   const { toast } = useToast();
-  const { items, removeItem } = queue;
+  const { items, removeItem, reload } = queue;
   const count = pendingReviewCount(items);
   const [busyId, setBusyId] = useState<number | null>(null);
+  // Cards whose Apply was refused as stale (fa-web-api #657), with the message
+  // to pin on them until the reviewer reloads and looks again.
+  const [stale, setStale] = useState<ReadonlyMap<number, string>>(
+    () => new Map(),
+  );
+
+  const clearStale = (id: number) =>
+    setStale((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Map(prev);
+      next.delete(id);
+      return next;
+    });
+
+  // Re-read the queue so the card shows the merged answers; the flag goes
+  // with it, since the reviewer is now looking at the latest version.
+  const reloadStale = (id: number) => {
+    clearStale(id);
+    reload();
+  };
 
   const act = async (
-    id: number,
+    item: SurveyResponseItem,
     action: "apply" | "reject",
-    name: string,
     hasComment = false,
   ) => {
+    const id = item.survey_response_id;
+    const name = item.name;
     setBusyId(id);
     try {
-      const result = await clientPost<ApplyResult | undefined>(
-        `/survey/responses/${id}/${action}`,
-      );
+      // Apply sends back the `submitted_at` this card was rendered from, so the
+      // server can refuse (409) if a second submission merged in since
+      // (fa-web-api #657). Reject writes nothing, so it carries no body.
+      const result =
+        action === "apply"
+          ? await clientPostJson<ApplyResult | undefined>(
+              `/survey/responses/${id}/apply`,
+              applyRequestBody(item),
+            )
+          : await clientPost<ApplyResult | undefined>(
+              `/survey/responses/${id}/reject`,
+            );
       // A survey response can RENAME an alumnus, and a rename can land on top of
       // a live record (#627/#646). The backend applies it either way — two alumni
       // genuinely can share a name and a year — and reports the collision here.
@@ -94,8 +129,20 @@ export function PendingSubmissions({
         );
       }
       // Out of the shared queue, so the row and the tab's badge go together.
+      clearStale(id);
       removeItem(id);
     } catch (err) {
+      const staleMsg =
+        action === "apply" && err instanceof ApiClientError
+          ? staleApplyMessage(err.status, err.message)
+          : null;
+      if (staleMsg) {
+        // Nothing was applied. Pin the message on the card with a Reload
+        // button rather than only a toast, which disappears after 4.5s.
+        setStale((prev) => new Map(prev).set(id, staleMsg));
+        toast.error(staleMsg);
+        return;
+      }
       const msg =
         err instanceof ApiClientError && err.message
           ? err.message
@@ -148,6 +195,25 @@ export function PendingSubmissions({
                     {formatWhen(r.submitted_at)}
                   </span>
                 </div>
+
+                {stale.has(r.survey_response_id) ? (
+                  <div
+                    role="alert"
+                    className="mt-2 flex flex-wrap items-center gap-2"
+                  >
+                    <p className="text-xs text-danger-600">
+                      {stale.get(r.survey_response_id)}
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => reloadStale(r.survey_response_id)}
+                    >
+                      Reload
+                    </Button>
+                  </div>
+                ) : null}
 
                 {r.changes.length === 0 ? (
                   <p className="mt-2 text-xs italic text-gray-400">
@@ -207,10 +273,12 @@ export function PendingSubmissions({
                     type="button"
                     size="sm"
                     variant="navy"
-                    disabled={busyId === r.survey_response_id}
-                    onClick={() =>
-                      act(r.survey_response_id, "apply", r.name, comment !== null)
+                    // A stale card would only be refused again: reload first.
+                    disabled={
+                      busyId === r.survey_response_id ||
+                      stale.has(r.survey_response_id)
                     }
+                    onClick={() => act(r, "apply", comment !== null)}
                   >
                     <CheckCircle2 aria-hidden="true" />
                     Apply
@@ -220,9 +288,7 @@ export function PendingSubmissions({
                     size="sm"
                     variant="secondary"
                     disabled={busyId === r.survey_response_id}
-                    onClick={() =>
-                      act(r.survey_response_id, "reject", r.name)
-                    }
+                    onClick={() => act(r, "reject")}
                   >
                     <XCircle aria-hidden="true" />
                     Reject

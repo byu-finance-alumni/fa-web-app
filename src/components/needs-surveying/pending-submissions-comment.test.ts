@@ -15,6 +15,7 @@ import type { SurveyResponseItem } from "./use-pending-submissions";
 
 vi.mock("@/lib/api-client", () => ({
   clientPost: vi.fn(),
+  clientPostJson: vi.fn(),
   ApiClientError: class extends Error {},
 }));
 vi.mock("@/components/ui/Toast", () => ({

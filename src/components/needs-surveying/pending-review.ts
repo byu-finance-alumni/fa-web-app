@@ -16,6 +16,10 @@
  * separate request is a badge that can disagree with the list underneath it.
  */
 
+import type { components } from "@/types/api.gen";
+
+type SurveyApplyRequest = components["schemas"]["SurveyApplyRequest"];
+
 /**
  * The largest number the circle prints. Beyond it the badge reads "99+" so the
  * shape stays a glanceable dot rather than growing into a figure. Nothing is
@@ -112,4 +116,39 @@ export function submissionComment(item: {
  */
 export function noChangesText(hasComment: boolean): string {
   return hasComment ? "No changes to their details." : "Confirmed, nothing changed.";
+}
+
+/**
+ * Shown on a card whose Apply was refused because the submission changed after
+ * the queue was loaded (fa-web-api #657) — the alum sent a second answer, which
+ * merged into this one (#655). The server's own message is preferred; this is
+ * the fallback when a 409 arrives without one.
+ */
+export const PENDING_STALE_MESSAGE =
+  "This submission was updated after you opened it. Reload to see the latest answers.";
+
+/**
+ * The Apply body (fa-web-api #657). `expected_submitted_at` is ALWAYS the
+ * `submitted_at` this card was rendered from, sent back untouched: the server
+ * compares it with the row and answers 409 instead of applying answers the
+ * reviewer never saw.
+ */
+export function applyRequestBody(item: {
+  submitted_at: string;
+}): SurveyApplyRequest {
+  return { expected_submitted_at: item.submitted_at };
+}
+
+/**
+ * The message to pin on a card when Apply failed because the submission is
+ * stale (a 409), or `null` for any other failure, which stays a plain error
+ * toast.
+ */
+export function staleApplyMessage(
+  status: number | undefined,
+  message: string | undefined,
+): string | null {
+  if (status !== 409) return null;
+  const text = (message ?? "").trim();
+  return text === "" || /^Request failed/.test(text) ? PENDING_STALE_MESSAGE : text;
 }

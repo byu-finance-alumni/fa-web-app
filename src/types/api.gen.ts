@@ -3358,6 +3358,7 @@ export interface paths {
          *     attendance writes). Same 4 MB / 2,000-row limits as the conference matcher.
          *     Audited as a disclosure: row counts plus the ids of every record surfaced
          *     as a candidate, never the file's contents. 404 if the event is unknown.
+         *     10 calls per user per 10 minutes (``ATTENDEE_SHEET_PREVIEW_LIMITER``).
          */
         post: operations["preview_attendee_sheet_events__event_id__attendees_sheet_preview_post"];
         delete?: never;
@@ -3392,7 +3393,8 @@ export interface paths {
          *     Idempotent per (event, record): someone already on the roster is reported
          *     ``already_attending``. One transaction, with a savepoint per new record so
          *     a refused row never takes the rest down. At most
-         *     ``MAX_NEW_RECORDS_PER_COMMIT`` new records per call. 404 if the event is
+         *     ``MAX_NEW_RECORDS_PER_COMMIT`` new records per call, and 10 calls per user
+         *     per 10 minutes (``ATTENDEE_SHEET_COMMIT_LIMITER``). 404 if the event is
          *     unknown.
          */
         post: operations["commit_attendee_sheet_events__event_id__attendees_sheet_commit_post"];
@@ -4808,6 +4810,10 @@ export interface paths {
          *     the profile still has the old one.
          *
          *     Was a bodyless 204 before #646.
+         *
+         *     409 when `expected_submitted_at` is sent and the submission has changed since
+         *     the reviewer loaded it (a repeat submission merged in, #655/#657). Nothing is
+         *     applied; the reviewer reloads and looks again.
          */
         post: operations["survey_apply_response_survey_responses__response_id__apply_post"];
         delete?: never;
@@ -11597,6 +11603,24 @@ export interface components {
             last_reset_at: string | null;
             /** Blocked Reasons */
             blocked_reasons: string[];
+        };
+        /**
+         * SurveyApplyRequest
+         * @description Body of ``POST /survey/responses/{id}/apply`` (#657).
+         *
+         *     ``expected_submitted_at`` is the ``submitted_at`` the review queue showed the
+         *     reviewer, sent back unchanged. A repeat submission merges into the pending
+         *     row and moves its ``submitted_at`` (#655); if it no longer matches, the apply
+         *     is refused with 409 and nothing is written, so a reviewer never approves
+         *     answers they did not see. Timezone-aware only (the queue always sends one).
+         *
+         *     OPTIONAL FOR ONE RELEASE: the backend ships before the frontend, and the old
+         *     frontend sends no body at all. Omitted (or no body) skips the check. Make it
+         *     required once the frontend that sends it is in prod.
+         */
+        SurveyApplyRequest: {
+            /** Expected Submitted At */
+            expected_submitted_at?: string | null;
         };
         /**
          * SurveyApplyResult
@@ -18727,7 +18751,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SurveyApplyRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
