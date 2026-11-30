@@ -11599,6 +11599,24 @@ export interface components {
             blocked_reasons: string[];
         };
         /**
+         * SurveyApplyRequest
+         * @description Body of ``POST /survey/responses/{id}/apply`` (#657).
+         *
+         *     ``expected_submitted_at`` is the ``submitted_at`` the review queue showed the
+         *     reviewer, sent back unchanged. A repeat submission merges into the pending
+         *     row and moves its ``submitted_at`` (#655); if it no longer matches, the apply
+         *     is refused with 409 and nothing is written, so a reviewer never approves
+         *     answers they did not see. Timezone-aware only (the queue always sends one).
+         *
+         *     OPTIONAL FOR ONE RELEASE: the backend ships before the frontend, and the old
+         *     frontend sends no body at all. Omitted (or no body) skips the check. Make it
+         *     required once the frontend that sends it is in prod.
+         */
+        SurveyApplyRequest: {
+            /** Expected Submitted At */
+            expected_submitted_at?: string | null;
+        };
+        /**
          * SurveyApplyResult
          * @description What applying a staged response reports back (#646).
          *
@@ -18727,7 +18745,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SurveyApplyRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
