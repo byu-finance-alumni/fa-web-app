@@ -6199,6 +6199,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/survey/campaign-rounds/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Campaign Round Progress
+         * @description Previous campaigns, one round per day a cycle ended (newest first), each
+         *     as a Campaign Progress table: one row per year plus an "All years" total
+         *     (read-only; progress viewers, students included). Rows are as saved when
+         *     their cycle ended; columns a pre-full-freeze row lacked are filled in once,
+         *     as of that freeze, by the Progress table's own code.
+         */
+        get: operations["list_campaign_round_progress_survey_campaign_rounds_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/survey/campaign-groups/{group_id}": {
         parameters: {
             query?: never;
@@ -12040,6 +12064,22 @@ export interface components {
             rejected: number | null;
             /** Non Responders */
             non_responders: number | null;
+        };
+        /**
+         * SurveyCampaignRoundProgress
+         * @description One previous round on the Survey tab: every campaign whose cycle ended on
+         *     ``ended_on`` (e.g. one "Start new cycle for all years" press), as a copy of
+         *     the Campaign Progress table. Numbers only.
+         */
+        SurveyCampaignRoundProgress: {
+            /**
+             * Ended On
+             * Format: date
+             */
+            ended_on: string;
+            /** Rows */
+            rows: components["schemas"]["SurveyCampaignProgressRow"][];
+            totals: components["schemas"]["SurveyCampaignProgressTotals"];
         };
         /**
          * SurveyChange
@@ -20626,6 +20666,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SurveyCampaignGroupProgress"][];
+                };
+            };
+        };
+    };
+    list_campaign_round_progress_survey_campaign_rounds_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignRoundProgress"][];
                 };
             };
         };

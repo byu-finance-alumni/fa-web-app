@@ -28,6 +28,8 @@ import {
   groupRowStatus,
   sortGroupsNewestFirst,
   type CampaignGroupProgress,
+  type CampaignGroupProgressRow,
+  type CampaignGroupProgressTotals,
 } from "./campaign-group-boxes";
 
 const TH = "px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500";
@@ -118,21 +120,44 @@ export function CampaignGroupsEmpty({ isEngineer }: { isEngineer: boolean }) {
 
 /** One group, as a copy of the Campaign Progress table. */
 export function CampaignGroupBox({ group }: { group: CampaignGroupProgress }) {
-  const { rows, totals } = group;
+  return (
+    <ProgressBox
+      title={group.name}
+      note="Current campaigns update live; past ones are as of the day their cycle ended."
+      rows={group.rows}
+      totals={group.totals}
+      emptyText="No campaigns in this group yet."
+    />
+  );
+}
+
+/**
+ * A boxed copy of the Campaign Progress table: Year + Status rows and an "All
+ * years" total. Shared by the group boxes and the previous-round boxes
+ * (`CampaignRoundBoxes`) so the two can never differ in columns or format.
+ */
+export function ProgressBox({
+  title,
+  note,
+  rows,
+  totals,
+  emptyText,
+}: {
+  title: string;
+  note: string;
+  rows: CampaignGroupProgressRow[];
+  totals: CampaignGroupProgressTotals;
+  emptyText: string;
+}) {
   return (
     <Card className="mt-4 p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className={H2}>{group.name}</h2>
-        <p className="text-xs text-gray-400">
-          Current campaigns update live; past ones are as of the day their
-          cycle ended.
-        </p>
+        <h2 className={H2}>{title}</h2>
+        <p className="text-xs text-gray-400">{note}</p>
       </div>
 
       {rows.length === 0 ? (
-        <p className="mt-3 text-sm text-gray-500">
-          No campaigns in this group yet.
-        </p>
+        <p className="mt-3 text-sm text-gray-500">{emptyText}</p>
       ) : (
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[64rem] border-collapse">
