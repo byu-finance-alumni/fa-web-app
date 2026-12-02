@@ -73,6 +73,7 @@ describe("the read-only Progress view", () => {
   it("the progress table and its hovers make no manage-only call", () => {
     for (const file of [
       "src/components/needs-surveying/CampaignProgressTable.tsx",
+      "src/components/needs-surveying/CampaignGroupBoxes.tsx",
       "src/components/needs-surveying/ResponderCount.tsx",
       "src/components/needs-surveying/MedianFillTimeCount.tsx",
       "src/components/needs-surveying/SurveyExportButton.tsx",

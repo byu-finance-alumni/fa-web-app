@@ -6176,6 +6176,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/survey/campaign-groups/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Campaign Group Progress
+         * @description Every campaign group, newest first, each as a Campaign Progress table:
+         *     one row per campaign plus an "All years" total (read-only; progress viewers,
+         *     students included). Live campaigns are computed with the Progress table's
+         *     own code; past ones are as saved when their cycle ended.
+         */
+        get: operations["list_campaign_group_progress_survey_campaign_groups_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/survey/campaign-groups/{group_id}": {
         parameters: {
             query?: never;
@@ -11873,6 +11896,18 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SurveyCampaignGroupProgress */
+        SurveyCampaignGroupProgress: {
+            /** Survey Campaign Group Id */
+            survey_campaign_group_id: number;
+            /** Name */
+            name: string;
+            /** Created At */
+            created_at: string | null;
+            /** Rows */
+            rows: components["schemas"]["SurveyCampaignProgressRow"][];
+            totals: components["schemas"]["SurveyCampaignProgressTotals"];
+        };
         /** SurveyCampaignGroupTotals */
         SurveyCampaignGroupTotals: {
             /** Campaigns */
@@ -11935,6 +11970,76 @@ export interface components {
         SurveyCampaignLabelUpdate: {
             /** Label */
             label?: string | null;
+        };
+        /**
+         * SurveyCampaignProgressRow
+         * @description One campaign in a group, as a Campaign Progress row.
+         *
+         *     LIVE rows are computed on this read with the Progress table's own code.
+         *     FROZEN rows were saved when the cycle ended. ``None`` means "not known"
+         *     (rendered as a dash): campaigns frozen before the full row was saved have
+         *     only ``recipients`` and ``replied``.
+         */
+        SurveyCampaignProgressRow: {
+            /** Survey Campaign Id */
+            survey_campaign_id: number;
+            /** Graduation Year */
+            graduation_year: number;
+            /** Cycle Seq */
+            cycle_seq: number;
+            /** Label */
+            label: string;
+            /** Live */
+            live: boolean;
+            /** Status */
+            status: string | null;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Recipients */
+            recipients: number;
+            /** Replied */
+            replied: number;
+            /** Confirmed */
+            confirmed: number | null;
+            /** No Reply Yet */
+            no_reply_yet: number | null;
+            /** Awaiting Review */
+            awaiting_review: number | null;
+            /** Applied */
+            applied: number | null;
+            /** Rejected */
+            rejected: number | null;
+            /** Non Responders */
+            non_responders: number | null;
+            /** Median Fill Seconds */
+            median_fill_seconds: number | null;
+        };
+        /**
+         * SurveyCampaignProgressTotals
+         * @description The "All years" row: each column summed down the group, exactly as the
+         *     Progress table totals. ``None`` when any campaign in the group lacks that
+         *     column, so a total never silently leaves a campaign out. No median: a
+         *     median of medians is true of no population (the table shows a dash).
+         */
+        SurveyCampaignProgressTotals: {
+            /** Recipients */
+            recipients: number;
+            /** Replied */
+            replied: number;
+            /** Confirmed */
+            confirmed: number | null;
+            /** No Reply Yet */
+            no_reply_yet: number | null;
+            /** Awaiting Review */
+            awaiting_review: number | null;
+            /** Applied */
+            applied: number | null;
+            /** Rejected */
+            rejected: number | null;
+            /** Non Responders */
+            non_responders: number | null;
         };
         /**
          * SurveyChange
@@ -20501,6 +20606,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_campaign_group_progress_survey_campaign_groups_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignGroupProgress"][];
                 };
             };
         };

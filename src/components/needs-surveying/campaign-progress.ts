@@ -63,6 +63,15 @@ export type CampaignProgressRow = {
   medianFillSeconds: number | null;
 };
 
+/**
+ * The table's response rate: replied over emailed, as a whole percentage, or
+ * null when nobody was emailed. One function so every table that shows a Rate
+ * (this one and the campaign-group boxes) rounds it the same way.
+ */
+export function progressRate(replied: number, emailed: number): number | null {
+  return emailed > 0 ? Math.round((replied / emailed) * 100) : null;
+}
+
 export function toProgressRow(item: SurveyScheduleItem): CampaignProgressRow {
   const emailed = item.recipients ?? 0;
   const replied = item.replied ?? 0;
@@ -85,7 +94,7 @@ export function toProgressRow(item: SurveyScheduleItem): CampaignProgressRow {
     applied: item.applied ?? 0,
     rejected: item.rejected ?? 0,
     needsFollowUp: item.non_responders ?? 0,
-    responseRate: emailed > 0 ? Math.round((replied / emailed) * 100) : null,
+    responseRate: progressRate(replied, emailed),
     medianFillSeconds:
       typeof median === "number" && Number.isFinite(median) && median >= 0
         ? median
@@ -135,7 +144,7 @@ export function totalProgress(
     applied: rows.reduce((n, r) => n + r.applied, 0),
     rejected: rows.reduce((n, r) => n + r.rejected, 0),
     needsFollowUp: rows.reduce((n, r) => n + r.needsFollowUp, 0),
-    responseRate: emailed > 0 ? Math.round((replied / emailed) * 100) : null,
+    responseRate: progressRate(replied, emailed),
     // No account-wide median: a median of per-year medians is true of no
     // population, and the raw per-response times are not carried up here to
     // compute a real one. The totals row shows a dash rather than a figure that

@@ -46,7 +46,7 @@ import {
 import { PendingSubmissions } from "@/components/needs-surveying/PendingSubmissions";
 import { NewPeoplePanel } from "@/components/needs-surveying/NewPeoplePanel";
 import { CampaignProgressTable } from "@/components/needs-surveying/CampaignProgressTable";
-import { PastCampaigns } from "@/components/needs-surveying/PastCampaigns";
+import { CampaignGroupBoxes } from "@/components/needs-surveying/CampaignGroupBoxes";
 import { SurveyBouncedList } from "@/components/needs-surveying/SurveyBouncedList";
 import {
   useNoYearSubmissions,
@@ -1532,8 +1532,8 @@ export function SurveyCampaignConsole({
             failed={schedulesFailed}
             canExport={canExport}
           />
-          {/* api#714: every year's past campaigns, newest first. */}
-          <PastCampaigns />
+          {/* One box per engineer-made campaign group, newest first. */}
+          <CampaignGroupBoxes isEngineer={isEngineer} />
         </TabsContent>
 
         {/* ── Tab 4: the new-people survey (api#661) — its shared link and its
