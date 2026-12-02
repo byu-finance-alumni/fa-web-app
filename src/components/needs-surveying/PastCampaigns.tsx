@@ -17,11 +17,10 @@ import { useEffect, useState } from "react";
 import { clientGet } from "@/lib/api-client";
 import { Card } from "@/components/ui/card";
 import {
-  campaignStateLabel,
+  campaignRowLabel,
   formatCampaignDates,
   formatCampaignRate,
   formatCount,
-  groupByYear,
   type CampaignHistoryItem,
 } from "./past-campaigns";
 
@@ -81,48 +80,41 @@ export function PastCampaigns() {
           campaigns appear here.
         </p>
       ) : (
-        <div className="mt-3 space-y-5">
-          {groupByYear(items).map((year) => (
-            <section key={year.graduationYear}>
-              <h3 className="text-sm font-semibold text-navy-800">
-                Class of {year.graduationYear}
-              </h3>
-              <div className="mt-1 overflow-x-auto">
-                <table className="w-full min-w-[56rem] border-collapse">
-                  <thead>
-                    <tr className="border-b border-gray-200">
-                      <th className={TH}>Campaign</th>
-                      <th className={TH}>Dates</th>
-                      <th className={TH}>State</th>
-                      <th className={`${TH} text-right`}>Sent</th>
-                      <th className={`${TH} text-right`}>Opened</th>
-                      <th className={`${TH} text-right`}>Filled out</th>
-                      <th className={`${TH} text-right`}>Bounced</th>
-                      <th className={`${TH} text-right`}>Response rate</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {year.campaigns.map((c) => (
-                      <tr key={c.survey_campaign_id} className="border-b border-gray-100">
-                        <td className={`${TD} font-medium text-navy-800`}>{c.label}</td>
-                        <td className={`${TD} whitespace-nowrap`}>
-                          {formatCampaignDates(c)}
-                        </td>
-                        <td className={TD}>{campaignStateLabel(c)}</td>
-                        <td className={`${TD} text-right`}>{formatCount(c.sent)}</td>
-                        <td className={`${TD} text-right`}>{formatCount(c.opened)}</td>
-                        <td className={`${TD} text-right`}>{formatCount(c.filled_out)}</td>
-                        <td className={`${TD} text-right`}>{formatCount(c.bounced)}</td>
-                        <td className={`${TD} text-right font-medium text-navy-800`}>
-                          {formatCampaignRate(c.response_rate)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
+        <div className="mt-3 overflow-x-auto">
+          {/* One table for every year, styled like the Campaign Progress table
+              above it (Jake, 2026-12-02: a table per year read as clutter). */}
+          <table className="w-full min-w-[48rem] border-collapse">
+            <thead>
+              <tr className="border-b border-gray-200">
+                <th className={TH}>Year</th>
+                <th className={TH}>Campaign</th>
+                <th className={TH}>Dates</th>
+                <th className={`${TH} text-right`}>Sent</th>
+                <th className={`${TH} text-right`}>Filled out</th>
+                <th className={`${TH} text-right`}>Bounced</th>
+                <th className={`${TH} text-right`}>Rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((c) => (
+                <tr key={c.survey_campaign_id} className="border-b border-gray-100">
+                  <td className={`${TD} font-medium text-navy-800`}>
+                    {c.graduation_year}
+                  </td>
+                  <td className={TD}>{campaignRowLabel(c)}</td>
+                  <td className={`${TD} whitespace-nowrap`}>
+                    {formatCampaignDates(c)}
+                  </td>
+                  <td className={`${TD} text-right`}>{formatCount(c.sent)}</td>
+                  <td className={`${TD} text-right`}>{formatCount(c.filled_out)}</td>
+                  <td className={`${TD} text-right`}>{formatCount(c.bounced)}</td>
+                  <td className={`${TD} text-right font-medium text-navy-800`}>
+                    {formatCampaignRate(c.response_rate)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
 
@@ -131,8 +123,8 @@ export function PastCampaigns() {
           &ldquo;Sent&rdquo; is how many alumni were emailed; &ldquo;Filled
           out&rdquo; is how many of them replied (the Progress table&rsquo;s
           &ldquo;Replied&rdquo;). &ldquo;Bounced&rdquo; counts alumni whose
-          email to this campaign permanently bounced. Opens are not tracked, so
-          &ldquo;Opened&rdquo; shows a dash.
+          email to this campaign permanently bounced. A date range ending in
+          &ldquo;now&rdquo; is the year&rsquo;s current campaign.
         </p>
         <p>
           A past campaign&rsquo;s end date is the day its cycle ended (a new

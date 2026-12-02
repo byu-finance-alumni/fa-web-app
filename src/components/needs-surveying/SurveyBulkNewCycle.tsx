@@ -1,0 +1,269 @@
+"use client";
+
+/**
+ * "Start new cycle for all years" (Jake, 2026-12-02): the bulk version of the
+ * per-year "Start new survey cycle" button. "Schedule all years" only moves the
+ * date of each year's CURRENT campaign, so anyone already emailed in it is
+ * skipped; a re-send to the whole cohort needs a new cycle per year, and
+ * clicking through every year by hand was too slow.
+ *
+ * No new backend: it reads each scheduled year's `new-cycle/preview` (the same
+ * counts the per-year confirm shows), then calls the existing per-year
+ * `new-cycle` endpoint one year at a time. Each call freezes that year's old
+ * campaign numbers first (api#714). Years whose preview would email nobody are
+ * left alone. Text-only: no icons in new UI.
+ */
+import { useCallback, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/components/ui/Toast";
+import { ApiClientError, clientGet, clientPostJson } from "@/lib/api-client";
+import type { components } from "@/types/api.gen";
+
+import { planBulkNewCycle } from "./bulk-new-cycle";
+
+type SurveyScheduleItem = components["schemas"]["SurveyScheduleItem"];
+type SurveyNewCyclePreview = components["schemas"]["SurveyNewCyclePreview"];
+type SurveyNewCycleRequest = components["schemas"]["SurveyNewCycleRequest"];
+
+/** Tomorrow as a local `YYYY-MM-DD`: today's send has usually already run. */
+function tomorrowIso(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function todayIso(): string {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function formatDate(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function SurveyBulkNewCycle() {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState("");
+  const [previews, setPreviews] = useState<SurveyNewCyclePreview[] | null>(
+    null,
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
+  const [done, setDone] = useState(0);
+
+  const load = useCallback(async () => {
+    setPreviews(null);
+    setLoadError(null);
+    try {
+      const schedules =
+        (await clientGet<SurveyScheduleItem[]>("/survey/schedules")) ?? [];
+      const years = Array.from(
+        new Set(schedules.map((s) => s.graduation_year)),
+      );
+      const rows = await Promise.all(
+        years.map((y) =>
+          clientGet<SurveyNewCyclePreview>(
+            `/survey/schedules/${y}/new-cycle/preview`,
+          ),
+        ),
+      );
+      setPreviews(rows);
+    } catch (err) {
+      setLoadError(
+        err instanceof ApiClientError && err.message
+          ? err.message
+          : "Couldn't load the counts.",
+      );
+    }
+  }, []);
+
+  const openDialog = () => {
+    setDate(tomorrowIso());
+    setDone(0);
+    setOpen(true);
+    void load();
+  };
+
+  const plan = previews ? planBulkNewCycle(previews) : null;
+
+  const run = async () => {
+    if (!plan || !date || running) return;
+    setRunning(true);
+    setDone(0);
+    const failed: number[] = [];
+    // One year at a time: each call is its own transaction (freeze old numbers,
+    // advance the cycle), so a failure on one year never half-applies another.
+    for (const p of plan.years) {
+      try {
+        const body: SurveyNewCycleRequest = { start_date: date };
+        await clientPostJson<SurveyScheduleItem>(
+          `/survey/schedules/${p.graduation_year}/new-cycle`,
+          body,
+        );
+      } catch {
+        failed.push(p.graduation_year);
+      }
+      setDone((n) => n + 1);
+    }
+    setRunning(false);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("survey:schedules-changed"));
+    }
+    if (failed.length === 0) {
+      setOpen(false);
+      toast.success(
+        `Started a new survey cycle for ${plan.years.length} graduation ` +
+          `years. About ${plan.totalPeople.toLocaleString()} emails go out on ` +
+          `${formatDate(date)} at the daily send.`,
+      );
+    } else {
+      toast.error(
+        `These years did not start: ${failed.join(", ")}. The rest did. ` +
+          `Use the per-year button for the ones listed.`,
+      );
+      void load();
+    }
+  };
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        size="lg"
+        onClick={openDialog}
+        aria-haspopup="dialog"
+      >
+        Start new cycle for all years
+      </Button>
+
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!running) setOpen(o);
+        }}
+      >
+        <DialogContent title="Start a new survey cycle for every year">
+          <DialogBody className="space-y-3 text-sm text-gray-600">
+            {loadError ? (
+              <p className="text-red-700">{loadError}</p>
+            ) : plan === null ? (
+              <p>Loading the counts for every year…</p>
+            ) : plan.years.length === 0 ? (
+              <p>No scheduled year has anyone left to email.</p>
+            ) : (
+              <>
+                <p className="font-medium text-gray-900">
+                  This starts a new cycle for {plan.years.length} graduation
+                  years and emails about{" "}
+                  <span className="tabular-nums">
+                    {plan.totalPeople.toLocaleString()}
+                  </span>{" "}
+                  people, then reminds anyone who hasn&apos;t replied after 1
+                  and 2 weeks. Anyone who replied in the last year is left out.
+                  It can&apos;t be undone.
+                </p>
+                <div className="max-h-56 overflow-y-auto rounded-md border border-gray-200">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500">
+                        <th className="px-3 py-1.5">Year</th>
+                        <th className="px-3 py-1.5 text-right">Will email</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {plan.years.map((p) => (
+                        <tr
+                          key={p.graduation_year}
+                          className="border-b border-gray-100"
+                        >
+                          <td className="px-3 py-1.5">{p.graduation_year}</td>
+                          <td className="px-3 py-1.5 text-right tabular-nums">
+                            {p.would_email.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {plan.skipped.length > 0 ? (
+                  <p className="text-xs text-gray-500">
+                    Left alone (nobody to email): {plan.skipped.join(", ")}.
+                  </p>
+                ) : null}
+                <p className="text-xs text-gray-500">
+                  Each year&apos;s current numbers are saved to Campaign history
+                  first, then its Progress counts start over.
+                </p>
+              </>
+            )}
+            <div>
+              <Label
+                htmlFor="bulk-cycle-date"
+                className="text-xs text-gray-500"
+              >
+                First email goes out on
+              </Label>
+              <Input
+                id="bulk-cycle-date"
+                type="date"
+                min={todayIso()}
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="mt-1 w-[10.5rem]"
+              />
+            </div>
+            {running && plan ? (
+              <p>
+                Starting… {done} of {plan.years.length}
+              </p>
+            ) : null}
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setOpen(false)}
+              disabled={running}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={run}
+              disabled={
+                running || !date || plan === null || plan.years.length === 0
+              }
+            >
+              {running
+                ? "Starting…"
+                : plan
+                  ? `Start ${plan.years.length} years`
+                  : "Start"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
