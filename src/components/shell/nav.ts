@@ -227,6 +227,11 @@ export const NAV: NavItem[] = [
       { href: "/engineer/preview", label: "Preview as role", engineerOnly: true },
       { href: "/engineer/surveys", label: "Surveys", engineerOnly: true },
       {
+        href: "/engineer/campaign-groups",
+        label: "Campaign groups",
+        engineerOnly: true,
+      },
+      {
         // The incident/abuse cluster, gathered out of the flat Engineer list.
         // These four answer one question — who got in, who tried, who is in
         // right now, and how do I shut the doors — and they are the screens

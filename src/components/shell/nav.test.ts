@@ -58,6 +58,7 @@ describe("the Engineer → Security group", () => {
       "Permissions",
       "Preview as role",
       "Surveys",
+      "Campaign groups",
       "Security",
       "Support contacts",
     ]);
@@ -92,6 +93,7 @@ describe("the Engineer → Security group", () => {
         "/engineer/permissions",
         "/engineer/preview",
         "/engineer/surveys",
+        "/engineer/campaign-groups",
         "/engineer/logins",
         "/engineer/login-failures",
         "/engineer/sessions",
