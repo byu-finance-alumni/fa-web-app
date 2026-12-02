@@ -36,6 +36,11 @@ import {
   TaskCheckbox,
 } from "@/components/alumni/ProfileDialogs";
 import { chipTone } from "@/components/alumni/tag-tone";
+import {
+  engagementChipKey,
+  engagementChipTitle,
+  type EngagementHistoryItem,
+} from "@/components/alumni/engagement-history";
 import { InteractionTimeline } from "@/components/alumni/InteractionTimeline";
 import { AlumniProfileTabs } from "@/components/alumni/AlumniProfileTabs";
 import { AlumniPayItForwardPanel } from "@/components/donations/AlumniPayItForwardPanel";
@@ -331,20 +336,55 @@ function EditLink({ href, label = "Edit" }: { href: string; label?: string }) {
 function EngagementChip({
   children,
   tone = "tag",
+  title,
 }: {
   children: React.ReactNode;
   tone?: "tag" | "neutral" | "muted" | "danger" | "success" | "warning" | "solid";
+  /** Native hover text (Engagement history shows the dates here). */
+  title?: string;
 }) {
   // "solid" keeps the navy treatment used on the profile; the rest map to the
   // Badge variants directly.
   if (tone === "solid") {
     return (
-      <Badge variant="neutral" className="bg-navy-800 text-white">
+      <Badge variant="neutral" className="bg-navy-800 text-white" title={title}>
         {children}
       </Badge>
     );
   }
-  return <Badge variant={tone}>{children}</Badge>;
+  return (
+    <Badge variant={tone} title={title}>
+      {children}
+    </Badge>
+  );
+}
+
+/** "Engagement history" row under Tags (fa-web-api #715): what the person has
+ *  actually done, derived by the API from their interactions (one chip per
+ *  type) and events attended ("NetTrek NYC 2026"). Not typed in anywhere;
+ *  deleting the interaction or attendance drops the chip. Hover shows the
+ *  dates. Same chip style as Tags. Shown to every role that reads the profile,
+ *  like the interactions and events it is built from. */
+function EngagementHistoryRow({ items }: { items: EngagementHistoryItem[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+        Engagement history
+      </span>
+      {items.length ? (
+        items.map((item) => (
+          <EngagementChip
+            key={engagementChipKey(item)}
+            title={engagementChipTitle(item)}
+          >
+            {item.label}
+          </EngagementChip>
+        ))
+      ) : (
+        <span className="text-xs text-gray-400">None yet</span>
+      )}
+    </div>
+  );
 }
 
 function avatarColor(seed: string): string {
@@ -851,23 +891,26 @@ export async function AlumniProfileView({
                   canViewContactDetails={canViewContactDetails}
                 />
 
-                {(profile.tags.length || profile.status_labels.length) > 0 ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                      Tags
-                    </span>
-                    {profile.tags.map((t) => (
-                      <EngagementChip key={t} tone={chipTone(t)}>
-                        {t}
-                      </EngagementChip>
-                    ))}
-                    {profile.status_labels.map((s) => (
-                      <EngagementChip key={s} tone={chipTone(s)}>
-                        {s}
-                      </EngagementChip>
-                    ))}
-                  </div>
-                ) : null}
+                <div className="mt-3 space-y-2 border-t border-gray-100 pt-3">
+                  {(profile.tags.length || profile.status_labels.length) > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                        Tags
+                      </span>
+                      {profile.tags.map((t) => (
+                        <EngagementChip key={t} tone={chipTone(t)}>
+                          {t}
+                        </EngagementChip>
+                      ))}
+                      {profile.status_labels.map((s) => (
+                        <EngagementChip key={s} tone={chipTone(s)}>
+                          {s}
+                        </EngagementChip>
+                      ))}
+                    </div>
+                  ) : null}
+                  <EngagementHistoryRow items={profile.engagement_history} />
+                </div>
               </div>
             </div>
           </div>
@@ -987,23 +1030,28 @@ export async function AlumniProfileView({
               ) : null}
             </div>
 
-            {(profile.tags.length || profile.status_labels.length) > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
-                <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                  Tags
-                </span>
-                {profile.tags.map((t) => (
-                  <EngagementChip key={t} tone={chipTone(t)}>
-                    {t}
-                  </EngagementChip>
-                ))}
-                {profile.status_labels.map((s) => (
-                  <EngagementChip key={s} tone={chipTone(s)}>
-                    {s}
-                  </EngagementChip>
-                ))}
-              </div>
-            ) : null}
+            {/* Tags, then Engagement history directly under it (#715). The
+                divider sits on the wrapper so it stays when there are no tags. */}
+            <div className="mt-4 space-y-2 border-t border-gray-100 pt-4">
+              {(profile.tags.length || profile.status_labels.length) > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Tags
+                  </span>
+                  {profile.tags.map((t) => (
+                    <EngagementChip key={t} tone={chipTone(t)}>
+                      {t}
+                    </EngagementChip>
+                  ))}
+                  {profile.status_labels.map((s) => (
+                    <EngagementChip key={s} tone={chipTone(s)}>
+                      {s}
+                    </EngagementChip>
+                  ))}
+                </div>
+              ) : null}
+              <EngagementHistoryRow items={profile.engagement_history} />
+            </div>
           </div>
 
           {/* KPI strip — 6 non-sensitive tiles, shown for every role.
