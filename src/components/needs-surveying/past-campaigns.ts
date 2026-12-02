@@ -1,6 +1,7 @@
 /**
- * Past survey campaigns (api#714) — the pure helpers behind the "Campaign
- * history" panel on the Survey tab and the engineer's campaign groups.
+ * Past survey campaigns (api#714) — the pure helpers behind the engineer's
+ * campaign-groups page. (The Survey tab's group boxes use
+ * `campaign-group-boxes.ts`.)
  *
  * Every campaign is one graduation year + one cycle. The one each year is
  * running right now comes back `live` (numbers computed on the read, same
