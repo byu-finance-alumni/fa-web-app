@@ -9004,6 +9004,34 @@ export interface components {
             /** Engagement Notes */
             engagement_notes?: string | null;
         };
+        /**
+         * EngagementHistoryItem
+         * @description One chip in the profile's "Engagement history" row (api#715).
+         *
+         *     DERIVED at read time, never stored: one item per distinct interaction type
+         *     (``kind == "interaction"``, label = the type, e.g. "Coffee chat") and one per
+         *     event attended (``kind == "event"``, label = event name + year, e.g.
+         *     "NetTrek NYC 2026"). Deleting the interaction or the attendance row removes
+         *     the chip on the next read. ``dates`` (newest first) are what the chip's
+         *     hover shows; an interaction logged without a date contributes none.
+         *
+         *     Carries nothing beyond what ``interactions`` / ``events`` already disclose to
+         *     the same caller (type, date, event name) -- no notes, no logger.
+         */
+        EngagementHistoryItem: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "interaction" | "event";
+            /** Label */
+            label: string;
+            /**
+             * Dates
+             * @default []
+             */
+            dates: string[];
+        };
         /** EngagementNoteRead */
         EngagementNoteRead: {
             /** Engagement Id */
@@ -11133,6 +11161,11 @@ export interface components {
              * @default []
              */
             events: components["schemas"]["EventAttendedRead"][];
+            /**
+             * Engagement History
+             * @default []
+             */
+            engagement_history: components["schemas"]["EngagementHistoryItem"][];
             pay_it_forward: components["schemas"]["PayItForwardSummary"];
             /**
              * Audit
