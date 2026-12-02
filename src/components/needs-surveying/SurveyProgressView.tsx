@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { clientGet } from "@/lib/api-client";
 import { CampaignProgressTable } from "@/components/needs-surveying/CampaignProgressTable";
+import { PastCampaigns } from "@/components/needs-surveying/PastCampaigns";
 import type { components } from "@/types/api.gen";
 
 type SurveyScheduleItem = components["schemas"]["SurveyScheduleItem"];
@@ -58,10 +59,15 @@ export function SurveyProgressView({ canExport = false }: { canExport?: boolean 
   }, []);
 
   return (
-    <CampaignProgressTable
-      schedules={schedules}
-      failed={failed}
-      canExport={canExport}
-    />
+    <>
+      <CampaignProgressTable
+        schedules={schedules}
+        failed={failed}
+        canExport={canExport}
+      />
+      {/* api#714: every year's past campaigns (GET /survey/campaign-history,
+          also on `surveys.progress`). */}
+      <PastCampaigns />
+    </>
   );
 }

@@ -45,6 +45,12 @@ const TOOLS: Tool[] = [
       "What survey campaigns are running, who started each one and when. Pause and resume any of them, or stop them all.",
   },
   {
+    href: "/engineer/campaign-groups",
+    title: "Campaign groups",
+    description:
+      "Group past and current survey campaigns together (for example every year's re-send) and compare their totals and response rates. Rename campaigns here too.",
+  },
+  {
     href: "/engineer/logins",
     title: "Logins",
     description:
