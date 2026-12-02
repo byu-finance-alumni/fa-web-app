@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { SurveyPreview } from "@/components/needs-surveying/SurveyPreview";
 import { SurveyMessageEditor } from "@/components/needs-surveying/SurveyMessageEditor";
 import { SurveyBulkScheduler } from "@/components/needs-surveying/SurveyBulkScheduler";
+import { SurveyBulkNewCycle } from "@/components/needs-surveying/SurveyBulkNewCycle";
 import { SurveyCampaignConsole } from "@/components/needs-surveying/SurveyCampaignConsole";
 import { SurveyProgressView } from "@/components/needs-surveying/SurveyProgressView";
 import { apiGet } from "@/lib/api";
@@ -172,6 +173,7 @@ export default async function NeedsSurveyingPage() {
               <SurveyPreview surveyContact={surveyContact} />
               <SurveyMessageEditor canEdit={canEditMessage} />
               <SurveyBulkScheduler />
+              <SurveyBulkNewCycle />
             </div>
           </div>
         </Card>

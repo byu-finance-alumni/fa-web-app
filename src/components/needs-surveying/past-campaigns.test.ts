@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  campaignRowLabel,
   campaignStateLabel,
   campaignsNotInGroup,
   formatCampaignDates,
@@ -91,5 +92,18 @@ describe("campaignsNotInGroup", () => {
       },
     };
     expect(campaignsNotInGroup([a, b], group).map((c) => c.survey_campaign_id)).toEqual([2]);
+  });
+});
+
+describe("campaignRowLabel", () => {
+  it("drops the year prefix from a default label", () => {
+    expect(
+      campaignRowLabel({ graduation_year: 2013, label: "Class of 2013, Aug 2026 survey" } as CampaignHistoryItem),
+    ).toBe("Aug 2026 survey");
+  });
+  it("keeps a renamed label as typed", () => {
+    expect(
+      campaignRowLabel({ graduation_year: 2013, label: "Holiday re-send" } as CampaignHistoryItem),
+    ).toBe("Holiday re-send");
   });
 });
