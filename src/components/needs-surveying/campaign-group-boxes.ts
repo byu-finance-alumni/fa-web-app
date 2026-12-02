@@ -15,6 +15,37 @@ export type CampaignGroupProgress =
   components["schemas"]["SurveyCampaignGroupProgress"];
 export type CampaignGroupProgressRow =
   components["schemas"]["SurveyCampaignProgressRow"];
+export type CampaignGroupProgressTotals =
+  components["schemas"]["SurveyCampaignProgressTotals"];
+export type CampaignRoundProgress =
+  components["schemas"]["SurveyCampaignRoundProgress"];
+
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+
+/**
+ * The title of a previous round's box: "Previous campaign · ended Dec 2, 2026".
+ * `ended_on` is a calendar date (YYYY-MM-DD); it is read as one, never through
+ * `Date`, so no time zone can shift it by a day.
+ */
+export function roundTitle(endedOn: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(endedOn);
+  if (!m) return "Previous campaign";
+  const month = MONTHS[Number(m[2]) - 1];
+  if (!month) return "Previous campaign";
+  return `Previous campaign · ended ${month} ${Number(m[3])}, ${m[1]}`;
+}
+
+/** Newest round first (the API already orders them; kept stable here). */
+export function sortRoundsNewestFirst(
+  rounds: CampaignRoundProgress[],
+): CampaignRoundProgress[] {
+  return [...rounds].sort((a, b) =>
+    a.ended_on < b.ended_on ? 1 : a.ended_on > b.ended_on ? -1 : 0,
+  );
+}
 
 /** A count, or "—" when it was not saved for that campaign. */
 export function formatGroupCount(n: number | null | undefined): string {

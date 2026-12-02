@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { clientGet } from "@/lib/api-client";
 import { CampaignProgressTable } from "@/components/needs-surveying/CampaignProgressTable";
 import { CampaignGroupBoxes } from "@/components/needs-surveying/CampaignGroupBoxes";
+import { CampaignRoundBoxes } from "@/components/needs-surveying/CampaignRoundBoxes";
 import type { components } from "@/types/api.gen";
 
 type SurveyScheduleItem = components["schemas"]["SurveyScheduleItem"];
@@ -65,6 +66,9 @@ export function SurveyProgressView({ canExport = false }: { canExport?: boolean 
         failed={failed}
         canExport={canExport}
       />
+      {/* Previous campaigns pushed down, one box per round (cycles that
+          ended the same day), newest first; nothing when none has ended. */}
+      <CampaignRoundBoxes />
       {/* One box per engineer-made campaign group
           (GET /survey/campaign-groups/progress, also on `surveys.progress`).
           This view is never an engineer's, so no console link. */}
