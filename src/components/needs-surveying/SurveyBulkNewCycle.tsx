@@ -58,6 +58,10 @@ function formatDate(iso: string): string {
   });
 }
 
+function yearsLabel(n: number): string {
+  return n === 1 ? "1 year" : `${n} years`;
+}
+
 export function SurveyBulkNewCycle() {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
@@ -130,8 +134,7 @@ export function SurveyBulkNewCycle() {
     if (failed.length === 0) {
       setOpen(false);
       toast.success(
-        `Started a new survey cycle for ${plan.years.length} graduation ` +
-          `years. About ${plan.totalPeople.toLocaleString()} emails go out on ` +
+        `Started a new survey cycle for ${yearsLabel(plan.years.length)}. About ${plan.totalPeople.toLocaleString()} emails go out on ` +
           `${formatDate(date)} at the daily send.`,
       );
     } else {
@@ -172,8 +175,8 @@ export function SurveyBulkNewCycle() {
             ) : (
               <>
                 <p className="font-medium text-gray-900">
-                  This starts a new cycle for {plan.years.length} graduation
-                  years and emails about{" "}
+                  This starts a new cycle for {yearsLabel(plan.years.length)}{" "}
+                  and emails about{" "}
                   <span className="tabular-nums">
                     {plan.totalPeople.toLocaleString()}
                   </span>{" "}
@@ -258,7 +261,7 @@ export function SurveyBulkNewCycle() {
               {running
                 ? "Starting…"
                 : plan
-                  ? `Start ${plan.years.length} years`
+                  ? `Start ${yearsLabel(plan.years.length)}`
                   : "Start"}
             </Button>
           </DialogFooter>
