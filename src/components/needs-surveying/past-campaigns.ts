@@ -89,3 +89,15 @@ export function campaignsNotInGroup(
   const inGroup = new Set(group.campaigns.map((c) => c.survey_campaign_id));
   return all.filter((c) => !inGroup.has(c.survey_campaign_id));
 }
+
+/**
+ * The campaign name for a row that already shows its year: drops the default
+ * label's "Class of 2013, " prefix so the Year column isn't repeated. A label
+ * the engineer renamed is shown as typed.
+ */
+export function campaignRowLabel(item: CampaignHistoryItem): string {
+  const prefix = `Class of ${item.graduation_year}, `;
+  return item.label.startsWith(prefix)
+    ? item.label.slice(prefix.length)
+    : item.label;
+}
