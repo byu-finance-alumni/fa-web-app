@@ -91,6 +91,8 @@ type SurveyUsage = components["schemas"]["SurveyUsage"];
 /** One graduation year's auto-send schedule + per-stage sent counts. */
 type SurveyScheduleItem = components["schemas"]["SurveyScheduleItem"];
 /** Body for creating/replacing a year's schedule. */
+type SurveyNewCyclePreview = components["schemas"]["SurveyNewCyclePreview"];
+type SurveyNewCycleRequest = components["schemas"]["SurveyNewCycleRequest"];
 type SurveyScheduleCreateRequest =
   components["schemas"]["SurveyScheduleCreateRequest"];
 /**
@@ -487,6 +489,17 @@ export function SurveyCampaignConsole({
   // cohort's campaign got cancelled — so it now asks first, in the engineer
   // console's words rather than a second set of its own.
   const [cancelOpen, setCancelOpen] = useState(false);
+  // "Start new survey cycle" (#357 backend; button added 2026-12-02): re-runs
+  // the whole cadence for the selected year. Irreversible, so the dialog shows
+  // the real counts from the preview endpoint before anything is started.
+  const [cycleOpen, setCycleOpen] = useState(false);
+  const [cycleDate, setCycleDate] = useState("");
+  const [cyclePreview, setCyclePreview] =
+    useState<SurveyNewCyclePreview | null>(null);
+  const [cyclePreviewError, setCyclePreviewError] = useState<string | null>(
+    null,
+  );
+  const [startingCycle, setStartingCycle] = useState(false);
 
   // Real send usage (today / this month). Refetched after each send so the
   // numbers reflect what actually went out.
@@ -873,6 +886,57 @@ export function SurveyCampaignConsole({
     }
   };
 
+  const openNewCycle = async () => {
+    if (selectedYear === null) return;
+    const year = selectedYear;
+    setCycleDate(todayIso());
+    setCyclePreview(null);
+    setCyclePreviewError(null);
+    setCycleOpen(true);
+    try {
+      const preview = await clientGet<SurveyNewCyclePreview>(
+        `/survey/schedules/${year}/new-cycle/preview`,
+      );
+      setCyclePreview(preview);
+    } catch (err) {
+      setCyclePreviewError(
+        err instanceof ApiClientError && err.message
+          ? err.message
+          : "Couldn't load the counts.",
+      );
+    }
+  };
+
+  const startNewCycle = async () => {
+    if (selectedYear === null || !cycleDate || startingCycle) return;
+    setStartingCycle(true);
+    try {
+      const body: SurveyNewCycleRequest = { start_date: cycleDate };
+      await clientPostJson<SurveyScheduleItem>(
+        `/survey/schedules/${selectedYear}/new-cycle`,
+        body,
+      );
+      loadSchedules();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("survey:schedules-changed"));
+      }
+      setCycleOpen(false);
+      toast.success(
+        `Started a new survey cycle for graduation year ${selectedYear}. ` +
+          `It sends on ${formatDate(cycleDate)} at the daily send, then ` +
+          `reminds non-responders after 1 and 2 weeks.`,
+      );
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError && err.message
+          ? err.message
+          : "the request failed.";
+      toast.error(`Couldn't start a new cycle: ${msg}`);
+    } finally {
+      setStartingCycle(false);
+    }
+  };
+
   const cancelSchedule = async () => {
     if (selectedYear === null || cancelling) return;
     setCancelling(true);
@@ -1214,6 +1278,23 @@ export function SurveyCampaignConsole({
                   , then follows up with anyone who hasn&apos;t replied after 1
                   and 2 weeks.
                 </p>
+                {displaySchedule ? (
+                  <div className="mt-3">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={openNewCycle}
+                      disabled={startingCycle}
+                    >
+                      Start new survey cycle
+                    </Button>
+                    <p className="mt-1 text-xs text-gray-400">
+                      Sends the survey to this class again, skipping anyone who
+                      replied in the last year.
+                    </p>
+                  </div>
+                ) : null}
               </div>
             </div>
 
@@ -1519,6 +1600,84 @@ export function SurveyCampaignConsole({
           </DialogContent>
         </Dialog>
       ) : null}
+
+      {/* Start-new-cycle confirm. Text-only: no icons in new UI. */}
+      <Dialog
+        open={cycleOpen}
+        onOpenChange={(open) => {
+          if (!startingCycle) setCycleOpen(open);
+        }}
+      >
+        <DialogContent
+          title={`Start a new survey cycle: graduation year ${selectedYear ?? ""}`}
+        >
+          <DialogBody className="space-y-3 text-sm text-gray-600">
+            {cyclePreviewError ? (
+              <p className="text-red-700">{cyclePreviewError}</p>
+            ) : cyclePreview === null ? (
+              <p>Loading…</p>
+            ) : (
+              <>
+                <p className="font-medium text-gray-900">
+                  This will email{" "}
+                  <span className="tabular-nums">
+                    {cyclePreview.would_email.toLocaleString()}
+                  </span>{" "}
+                  {cyclePreview.would_email === 1 ? "person" : "people"}
+                  {cyclePreview.previously_emailed > 0
+                    ? ` (${cyclePreview.previously_emailed.toLocaleString()} of them were emailed in the current cycle)`
+                    : ""}
+                  , then remind anyone who hasn&apos;t replied after 1 and 2
+                  weeks. It can&apos;t be undone.
+                </p>
+                {cyclePreview.current_status === "scheduled" ||
+                cyclePreview.current_status === "active" ? (
+                  <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-navy-800">
+                    The current campaign for this year is still running.
+                    Starting a new cycle stops it and starts over.
+                  </p>
+                ) : null}
+                <p>
+                  The Progress counts for this year start over with the new
+                  cycle. Earlier replies stay saved.
+                </p>
+              </>
+            )}
+            <div>
+              <Label htmlFor="cycle-date" className="text-xs text-gray-500">
+                First email goes out on
+              </Label>
+              <Input
+                id="cycle-date"
+                type="date"
+                min={todayIso()}
+                value={cycleDate}
+                onChange={(e) => setCycleDate(e.target.value)}
+                className="mt-1 w-[10.5rem]"
+              />
+            </div>
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setCycleOpen(false)}
+              disabled={startingCycle}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={startNewCycle}
+              disabled={startingCycle || !cycleDate || cyclePreview === null}
+            >
+              {startingCycle ? "Starting…" : "Start new cycle"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Send dialog */}
       <Dialog open={sendOpen} onOpenChange={setSendOpen}>
