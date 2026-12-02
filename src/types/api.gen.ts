@@ -6112,6 +6112,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/survey/campaign-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Campaign History
+         * @description Every survey campaign, newest graduation year and newest cycle first.
+         *
+         *     ``live`` campaigns (each year's current cycle) are computed on this read with
+         *     the Progress table's rules; past ones were frozen when their cycle ended.
+         */
+        get: operations["list_campaign_history_survey_campaign_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/survey/campaign-history/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Campaign Label
+         * @description Rename a campaign (engineer only). An empty label restores the default.
+         */
+        patch: operations["update_campaign_label_survey_campaign_history__campaign_id__patch"];
+        trace?: never;
+    };
+    "/survey/campaign-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Campaign Groups
+         * @description Every campaign group with its campaigns and totals (engineer only).
+         */
+        get: operations["list_campaign_groups_survey_campaign_groups_get"];
+        put?: never;
+        /** Create Campaign Group */
+        post: operations["create_campaign_group_survey_campaign_groups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/survey/campaign-groups/{group_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Campaign Group
+         * @description Delete a group. The campaigns in it are not touched.
+         */
+        delete: operations["delete_campaign_group_survey_campaign_groups__group_id__delete"];
+        options?: never;
+        head?: never;
+        /** Rename Campaign Group */
+        patch: operations["rename_campaign_group_survey_campaign_groups__group_id__patch"];
+        trace?: never;
+    };
+    "/survey/campaign-groups/{group_id}/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Campaign To Group */
+        post: operations["add_campaign_to_group_survey_campaign_groups__group_id__campaigns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/survey/campaign-groups/{group_id}/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Campaign From Group */
+        delete: operations["remove_campaign_from_group_survey_campaign_groups__group_id__campaigns__campaign_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -11728,6 +11847,94 @@ export interface components {
             limit: number;
             /** Items */
             items: components["schemas"]["SurveyBouncedAlum"][];
+        };
+        /** SurveyCampaignGroupAddRequest */
+        SurveyCampaignGroupAddRequest: {
+            /** Survey Campaign Id */
+            survey_campaign_id: number;
+        };
+        /** SurveyCampaignGroupItem */
+        SurveyCampaignGroupItem: {
+            /** Survey Campaign Group Id */
+            survey_campaign_group_id: number;
+            /** Name */
+            name: string;
+            /** Created At */
+            created_at: string | null;
+            /** Campaigns */
+            campaigns: components["schemas"]["SurveyCampaignHistoryItem"][];
+            totals: components["schemas"]["SurveyCampaignGroupTotals"];
+        };
+        /**
+         * SurveyCampaignGroupNameRequest
+         * @description Create / rename a group.
+         */
+        SurveyCampaignGroupNameRequest: {
+            /** Name */
+            name: string;
+        };
+        /** SurveyCampaignGroupTotals */
+        SurveyCampaignGroupTotals: {
+            /** Campaigns */
+            campaigns: number;
+            /** Sent */
+            sent: number;
+            /** Opened */
+            opened: number | null;
+            /** Filled Out */
+            filled_out: number;
+            /** Bounced */
+            bounced: number;
+            /** Response Rate */
+            response_rate: number | null;
+        };
+        /**
+         * SurveyCampaignHistoryItem
+         * @description One campaign (graduation year + cycle), live or frozen.
+         *
+         *     ``live`` campaigns are the one each year is running right now: their numbers
+         *     are computed on this read with the Progress table's own rules. Frozen ones
+         *     were saved when the cycle ended and never change.
+         */
+        SurveyCampaignHistoryItem: {
+            /** Survey Campaign Id */
+            survey_campaign_id: number;
+            /** Graduation Year */
+            graduation_year: number;
+            /** Cycle Seq */
+            cycle_seq: number;
+            /** Label */
+            label: string;
+            /** Label Is Custom */
+            label_is_custom: boolean;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Live */
+            live: boolean;
+            /** Status */
+            status: string | null;
+            /** Sent */
+            sent: number;
+            /** Opened */
+            opened: number | null;
+            /** Filled Out */
+            filled_out: number;
+            /** Bounced */
+            bounced: number;
+            /** Response Rate */
+            response_rate: number | null;
+            /** Frozen At */
+            frozen_at: string | null;
+        };
+        /**
+         * SurveyCampaignLabelUpdate
+         * @description ``PATCH /survey/campaign-history/{id}``. Empty / null = default label.
+         */
+        SurveyCampaignLabelUpdate: {
+            /** Label */
+            label?: string | null;
         };
         /**
          * SurveyChange
@@ -20177,6 +20384,245 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewPeopleInviteResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_campaign_history_survey_campaign_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignHistoryItem"][];
+                };
+            };
+        };
+    };
+    update_campaign_label_survey_campaign_history__campaign_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyCampaignLabelUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignHistoryItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_campaign_groups_survey_campaign_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignGroupItem"][];
+                };
+            };
+        };
+    };
+    create_campaign_group_survey_campaign_groups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyCampaignGroupNameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignGroupItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_campaign_group_survey_campaign_groups__group_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_campaign_group_survey_campaign_groups__group_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyCampaignGroupNameRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignGroupItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_campaign_to_group_survey_campaign_groups__group_id__campaigns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyCampaignGroupAddRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignGroupItem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_campaign_from_group_survey_campaign_groups__group_id__campaigns__campaign_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                group_id: number;
+                campaign_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyCampaignGroupItem"];
                 };
             };
             /** @description Validation Error */
