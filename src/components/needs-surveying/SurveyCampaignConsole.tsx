@@ -47,6 +47,7 @@ import { PendingSubmissions } from "@/components/needs-surveying/PendingSubmissi
 import { NewPeoplePanel } from "@/components/needs-surveying/NewPeoplePanel";
 import { CampaignProgressTable } from "@/components/needs-surveying/CampaignProgressTable";
 import { CampaignGroupBoxes } from "@/components/needs-surveying/CampaignGroupBoxes";
+import { CampaignRoundBoxes } from "@/components/needs-surveying/CampaignRoundBoxes";
 import { SurveyBouncedList } from "@/components/needs-surveying/SurveyBouncedList";
 import {
   useNoYearSubmissions,
@@ -1532,6 +1533,8 @@ export function SurveyCampaignConsole({
             failed={schedulesFailed}
             canExport={canExport}
           />
+          {/* Previous campaigns pushed down, one box per round, newest first. */}
+          <CampaignRoundBoxes />
           {/* One box per engineer-made campaign group, newest first. */}
           <CampaignGroupBoxes isEngineer={isEngineer} />
         </TabsContent>
