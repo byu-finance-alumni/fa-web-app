@@ -179,10 +179,18 @@ export type UpdateImportManualEditWarning =
   Schema<"AlumniUpdateManualEditWarning">;
 
 /**
+ * Set on a matched preview row whose name clearly belongs to someone else
+ * (#734): the file's name vs the stored one. The commit SKIPS the row unless
+ * its row number is sent in `apply_anyway_rows`. (`AlumniUpdateNameMismatch`)
+ */
+export type UpdateImportNameMismatch = Schema<"AlumniUpdateNameMismatch">;
+
+/**
  * Per-row detail in the update preview. `status` is one of `update`,
  * `no_changes`, `unmatched`, `unmatched_archived`, or `error`; `message`
  * explains an unmatched row and `error` carries a mapping/validation message.
- * `overwrites_manual_edit` is set when the row would revert a recent hand edit.
+ * `overwrites_manual_edit` is set when the row would revert a recent hand edit;
+ * `name_mismatch` when the matched record's name clearly differs (#734).
  * (`AlumniUpdateRowReport`)
  */
 export type UpdateImportRowReport = Schema<"AlumniUpdateRowReport">;
@@ -198,7 +206,8 @@ export type UpdateImportPreview = Schema<"AlumniUpdatePreview">;
 
 /**
  * Per-row outcome in the committed update. `status` is `updated`, `unchanged`,
- * `unmatched`, `unmatched_archived`, or `error`. (`AlumniUpdateRowResult`)
+ * `unmatched`, `unmatched_archived`, `skipped_name_mismatch` (#734), or
+ * `error`. (`AlumniUpdateRowResult`)
  */
 export type UpdateImportRowResult = Schema<"AlumniUpdateRowResult">;
 

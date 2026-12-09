@@ -973,6 +973,12 @@ export interface paths {
          *     file omits are left unchanged, unrecognized columns are ignored; unmatched
          *     rows are reported, never created; rows with no effective change are reported
          *     ``unchanged``. An unusable header row updates nothing.
+         *
+         *     Name guard (api#734): a row whose BYU ID / Net ID matches but whose name
+         *     clearly belongs to someone else is SKIPPED (``skipped_name_mismatch``)
+         *     unless its 1-based row number is listed in ``apply_anyway_rows``
+         *     (comma-separated) — the preview's "Apply anyway" tick. The mismatch itself
+         *     is recomputed server-side; the field can only override, never suppress.
          */
         post: operations["update_import_alumni_alumni_import_update_post"];
         delete?: never;
@@ -5265,6 +5271,10 @@ export interface paths {
          *     "I mistyped the start date" correction and must never re-email anyone; this
          *     one is the annual re-run and always will. Confirm with the user against
          *     `new-cycle/preview` first — the send it sets up cannot be recalled.
+         *
+         *     409 when the year's current cycle was itself started less than 14 days ago
+         *     (api#736: a second press would abandon its reminders and re-send the first
+         *     survey), unless the body sets `force: true`.
          */
         post: operations["start_survey_new_cycle_survey_schedules__grad_year__new_cycle_post"];
         delete?: never;
@@ -7484,6 +7494,20 @@ export interface components {
             edited_by_source: string;
         };
         /**
+         * AlumniUpdateNameMismatch
+         * @description Set on a matched preview row whose name clearly belongs to someone else
+         *     (api#734): the BYU ID / Net ID matched, but the first/last name in the file
+         *     does not (rule: ``import_csv.names_clearly_differ``). Unlike
+         *     ``overwrites_manual_edit`` this BLOCKS: the commit skips the row unless its
+         *     row number is sent in ``apply_anyway_rows``.
+         */
+        AlumniUpdateNameMismatch: {
+            /** File Name */
+            file_name: string;
+            /** Database Name */
+            database_name: string;
+        };
+        /**
          * AlumniUpdatePreview
          * @description ``POST /alumni/import/update/preview`` dry-run report.
          */
@@ -7514,6 +7538,11 @@ export interface components {
             unmatched: number;
             /** Errors */
             errors: number;
+            /**
+             * Skipped Name Mismatch
+             * @default 0
+             */
+            skipped_name_mismatch: number;
             /** Updated Ids */
             updated_ids: number[];
             /** Results */
@@ -7548,11 +7577,13 @@ export interface components {
             /** Message */
             message: string | null;
             overwrites_manual_edit: components["schemas"]["AlumniUpdateManualEditWarning"] | null;
+            name_mismatch: components["schemas"]["AlumniUpdateNameMismatch"] | null;
         };
         /**
          * AlumniUpdateRowResult
          * @description Per-row outcome in an update commit. ``status`` is ``updated``,
-         *     ``unchanged``, ``unmatched``, ``unmatched_archived``, or ``error``.
+         *     ``unchanged``, ``unmatched``, ``unmatched_archived``,
+         *     ``skipped_name_mismatch`` (api#734), or ``error``.
          */
         AlumniUpdateRowResult: {
             /** Row */
@@ -7583,6 +7614,11 @@ export interface components {
              * @default 0
              */
             overwrites_manual_edit: number;
+            /**
+             * Name Mismatches
+             * @default 0
+             */
+            name_mismatches: number;
         };
         /**
          * AlumniWriteResult
@@ -8317,6 +8353,8 @@ export interface components {
         Body_update_import_alumni_alumni_import_update_post: {
             /** File */
             file: string;
+            /** Apply Anyway Rows */
+            apply_anyway_rows?: string | null;
         };
         /** Body_upload_headshot_alumni__alumni_id__headshot_put */
         Body_upload_headshot_alumni__alumni_id__headshot_put: {
@@ -12225,6 +12263,13 @@ export interface components {
             would_email: number;
             /** Previously Emailed */
             previously_emailed: number;
+            /**
+             * Already Restarted
+             * @default false
+             */
+            already_restarted: boolean;
+            /** Restarted On */
+            restarted_on: string | null;
         };
         /**
          * SurveyNewCycleRequest
@@ -12240,6 +12285,11 @@ export interface components {
              * Format: date
              */
             start_date: string;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
         };
         /**
          * SurveyNonResponder
