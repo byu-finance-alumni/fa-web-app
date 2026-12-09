@@ -56,6 +56,11 @@ import {
 import { useNewPeoplePendingCount } from "@/lib/newPeoplePending";
 import { nextSendLine } from "@/components/needs-surveying/next-send";
 import {
+  canStartSingleNewCycle,
+  formatRestartDate,
+  singleNewCycleRequest,
+} from "@/components/needs-surveying/bulk-new-cycle";
+import {
   pendingBadgeText,
   pendingReviewCount,
   yearOptionLabel,
@@ -501,6 +506,9 @@ export function SurveyCampaignConsole({
     null,
   );
   const [startingCycle, setStartingCycle] = useState(false);
+  // api#736: a year restarted in the last 14 days needs an explicit "restart it
+  // again" tick before `force: true` is sent.
+  const [cycleRestartAgain, setCycleRestartAgain] = useState(false);
 
   // Real send usage (today / this month). Refetched after each send so the
   // numbers reflect what actually went out.
@@ -893,6 +901,7 @@ export function SurveyCampaignConsole({
     setCycleDate(todayIso());
     setCyclePreview(null);
     setCyclePreviewError(null);
+    setCycleRestartAgain(false);
     setCycleOpen(true);
     try {
       const preview = await clientGet<SurveyNewCyclePreview>(
@@ -910,9 +919,14 @@ export function SurveyCampaignConsole({
 
   const startNewCycle = async () => {
     if (selectedYear === null || !cycleDate || startingCycle) return;
+    if (!canStartSingleNewCycle(cyclePreview, cycleRestartAgain)) return;
     setStartingCycle(true);
     try {
-      const body: SurveyNewCycleRequest = { start_date: cycleDate };
+      const body: SurveyNewCycleRequest = singleNewCycleRequest(
+        cycleDate,
+        cyclePreview,
+        cycleRestartAgain,
+      );
       await clientPostJson<SurveyScheduleItem>(
         `/survey/schedules/${selectedYear}/new-cycle`,
         body,
@@ -1633,8 +1647,33 @@ export function SurveyCampaignConsole({
                   , then remind anyone who hasn&apos;t replied after 1 and 2
                   weeks. It can&apos;t be undone.
                 </p>
-                {cyclePreview.current_status === "scheduled" ||
-                cyclePreview.current_status === "active" ? (
+                {cyclePreview.already_restarted ? (
+                  <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-navy-800">
+                    <p className="font-medium">
+                      Class of {cyclePreview.graduation_year} was already
+                      restarted on{" "}
+                      {formatRestartDate(cyclePreview.restarted_on ?? null)}.
+                    </p>
+                    <p>
+                      Its reminders are still going out. Starting again now
+                      stops those reminders and sends everyone the first survey
+                      again.
+                    </p>
+                    <label className="flex cursor-pointer items-start gap-2">
+                      <input
+                        type="checkbox"
+                        checked={cycleRestartAgain}
+                        onChange={(e) => setCycleRestartAgain(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 rounded border-gray-300 text-brand-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-500 focus-visible:ring-offset-1"
+                      />
+                      <span>
+                        Yes, restart Class of {cyclePreview.graduation_year}{" "}
+                        again anyway.
+                      </span>
+                    </label>
+                  </div>
+                ) : cyclePreview.current_status === "scheduled" ||
+                  cyclePreview.current_status === "active" ? (
                   <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-navy-800">
                     The current campaign for this year is still running.
                     Starting a new cycle stops it and starts over.
@@ -1674,9 +1713,17 @@ export function SurveyCampaignConsole({
               type="button"
               size="sm"
               onClick={startNewCycle}
-              disabled={startingCycle || !cycleDate || cyclePreview === null}
+              disabled={
+                startingCycle ||
+                !cycleDate ||
+                !canStartSingleNewCycle(cyclePreview, cycleRestartAgain)
+              }
             >
-              {startingCycle ? "Starting…" : "Start new cycle"}
+              {startingCycle
+                ? "Starting…"
+                : cyclePreview?.already_restarted
+                  ? "Restart again"
+                  : "Start new cycle"}
             </Button>
           </DialogFooter>
         </DialogContent>

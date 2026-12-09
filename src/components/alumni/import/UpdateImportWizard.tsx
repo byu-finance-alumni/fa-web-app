@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import {
+  applyAnywayField,
   CSV_ACCEPT_ATTR,
   fieldLabel,
   formatCell as fmt,
@@ -32,16 +33,21 @@ import {
   manualEditDate,
   manualEditHeadline,
   manualEditor,
+  nameMismatchText,
   partitionPreviewRows,
   previewGate,
 } from "@/lib/updateImport";
 
 type Step = "upload" | "review" | "result";
 
-/** Build a FormData carrying the single file under the `file` key. */
-function fileForm(file: File): FormData {
+/** Build a FormData carrying the single file under the `file` key, plus the
+ *  "Apply anyway" row numbers (#734) when there are any. */
+function fileForm(file: File, applyAnyway?: ReadonlySet<number>): FormData {
   const fd = new FormData();
   fd.append("file", file, file.name);
+  if (applyAnyway && applyAnyway.size > 0) {
+    fd.append("apply_anyway_rows", applyAnywayField(applyAnyway));
+  }
   return fd;
 }
 
@@ -87,6 +93,15 @@ export function UpdateImportWizard() {
   const [result, setResult] = useState<UpdateImportResult | null>(null);
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [updating, startUpdating] = useTransition();
+  // Name-mismatch rows the operator ticked "Apply anyway" on (#734).
+  const [applyAnyway, setApplyAnyway] = useState<Set<number>>(new Set());
+  const toggleApplyAnyway = (rowNum: number) =>
+    setApplyAnyway((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowNum)) next.delete(rowNum);
+      else next.add(rowNum);
+      return next;
+    });
 
   // Step 1 — export a cohort by graduation year OR class year. The lists mirror
   // the alumni-list filters (FilterOptions.graduation_years / graduation_classes);
@@ -143,6 +158,7 @@ export function UpdateImportWizard() {
     setPreviewError(null);
     setResult(null);
     setUpdateError(null);
+    setApplyAnyway(new Set());
     if (!next) {
       setFile(null);
       setFileError(null);
@@ -175,7 +191,7 @@ export function UpdateImportWizard() {
     if (!file) return;
     setUpdateError(null);
     startUpdating(async () => {
-      const res = await commitUpdateImport(fileForm(file));
+      const res = await commitUpdateImport(fileForm(file, applyAnyway));
       if (res.ok) {
         setResult(res.data);
         setStep("result");
@@ -238,6 +254,8 @@ export function UpdateImportWizard() {
       {step === "review" && preview && (
         <ReviewStep
           preview={preview}
+          applyAnyway={applyAnyway}
+          onToggleApplyAnyway={toggleApplyAnyway}
           updating={updating}
           updateError={updateError}
           onBack={() => {
@@ -565,12 +583,16 @@ function UploadStep({
 
 function ReviewStep({
   preview,
+  applyAnyway,
+  onToggleApplyAnyway,
   updating,
   updateError,
   onBack,
   onApply,
 }: {
   preview: UpdateImportPreview;
+  applyAnyway: ReadonlySet<number>;
+  onToggleApplyAnyway: (row: number) => void;
   updating: boolean;
   updateError: string | null;
   onBack: () => void;
@@ -579,7 +601,13 @@ function ReviewStep({
   const { summary, header_errors, rows } = preview;
 
   const { changed, unmatched, errored } = partitionPreviewRows(rows);
-  const { headersOk: columns_ok, nothingToDo, canApply } = previewGate(preview);
+  const {
+    headersOk: columns_ok,
+    nothingToDo,
+    willApply,
+    canApply,
+  } = previewGate(preview, applyAnyway);
+  const held = summary.with_changes - willApply;
   const ignored = ignoredColumns(preview);
   const manualEdits = manualEditAlert(preview);
 
@@ -596,8 +624,8 @@ function ReviewStep({
         <SummaryCard label="Matched" value={summary.matched} />
         <SummaryCard
           label="Will update"
-          value={summary.with_changes}
-          tone={summary.with_changes > 0 ? "success" : undefined}
+          value={willApply}
+          tone={willApply > 0 ? "success" : undefined}
         />
         <SummaryCard
           label="Unmatched"
@@ -613,13 +641,22 @@ function ReviewStep({
 
       <p className="text-sm text-gray-700">
         <span className="font-semibold text-gray-900">
-          {summary.with_changes}
+          {willApply}
         </span>{" "}
-        profile{summary.with_changes === 1 ? "" : "s"} will be updated
+        {/* Held-back name mismatches (#734) are not counted until ticked. */}
+        profile{willApply === 1 ? "" : "s"} will be updated
         {" · "}
         {summary.unmatched} unmatched
         {" · "}
         {summary.errors} error{summary.errors === 1 ? "" : "s"}
+        {held > 0 && (
+          <>
+            {" · "}
+            <span className="font-medium text-danger-600">
+              {held} held back (name doesn&apos;t match)
+            </span>
+          </>
+        )}
       </p>
 
       {!columns_ok && (
@@ -669,7 +706,11 @@ function ReviewStep({
       )}
 
       {columns_ok && changed.length > 0 && (
-        <ChangeTable rows={changed} />
+        <ChangeTable
+          rows={changed}
+          applyAnyway={applyAnyway}
+          onToggleApplyAnyway={onToggleApplyAnyway}
+        />
       )}
 
       {columns_ok && unmatched.length > 0 && (
@@ -705,9 +746,7 @@ function ReviewStep({
         >
           {updating
             ? "Applying…"
-            : `Apply ${summary.with_changes} update${
-                summary.with_changes === 1 ? "" : "s"
-              }`}
+            : `Apply ${willApply} update${willApply === 1 ? "" : "s"}`}
         </Button>
       </div>
     </div>
@@ -823,8 +862,21 @@ function ManualEditWarning({ alert }: { alert: ManualEditAlertData }) {
   );
 }
 
-/** The matched-and-changed rows: name + each field change as `Field: old → new`. */
-function ChangeTable({ rows }: { rows: UpdateImportRowReport[] }) {
+/**
+ * The matched-and-changed rows: name + each field change as `Field: old → new`.
+ *
+ * A row whose name doesn't match the matched record (#734) carries the plain
+ * text flag and an "Apply anyway" checkbox. Unticked, the server skips it.
+ */
+export function ChangeTable({
+  rows,
+  applyAnyway,
+  onToggleApplyAnyway,
+}: {
+  rows: UpdateImportRowReport[];
+  applyAnyway: ReadonlySet<number>;
+  onToggleApplyAnyway: (row: number) => void;
+}) {
   return (
     <div>
       <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -860,6 +912,27 @@ function ChangeTable({ rows }: { rows: UpdateImportRowReport[] }) {
                       >
                         View #{row.alumni_id}
                       </Link>
+                    )}
+                    {row.name_mismatch && (
+                      <div className="mt-1.5 rounded-md border border-danger-600/30 bg-danger-50 p-2">
+                        <p className="text-xs font-medium text-danger-600">
+                          {nameMismatchText(row.name_mismatch)}
+                        </p>
+                        <label className="mt-1.5 flex items-center gap-2 text-xs text-gray-700">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 rounded border-gray-300 accent-brand-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-500 focus-visible:ring-offset-1"
+                            checked={applyAnyway.has(row.row)}
+                            onChange={() => onToggleApplyAnyway(row.row)}
+                          />
+                          Apply anyway
+                        </label>
+                        {!applyAnyway.has(row.row) && (
+                          <p className="mt-1 text-xs text-gray-500">
+                            Skipped unless ticked.
+                          </p>
+                        )}
+                      </div>
                     )}
                   </td>
                   <td className="px-3 py-2 align-top text-gray-700">
@@ -985,6 +1058,9 @@ function ResultStep({
     (r) => r.status === "unmatched" || r.status === "unmatched_archived",
   );
   const errored = result.results.filter((r) => r.status === "error");
+  const skippedName = result.results.filter(
+    (r) => r.status === "skipped_name_mismatch",
+  );
 
   return (
     <div className="space-y-4">
@@ -994,6 +1070,9 @@ function ResultStep({
           {result.updated} profile{result.updated === 1 ? "" : "s"} updated
           {result.unchanged > 0 ? `, ${result.unchanged} unchanged` : ""}
           {result.unmatched > 0 ? `, ${result.unmatched} unmatched` : ""}
+          {result.skipped_name_mismatch > 0
+            ? `, ${result.skipped_name_mismatch} skipped (name doesn't match)`
+            : ""}
           {result.errors > 0 ? `, ${result.errors} error${
             result.errors === 1 ? "" : "s"
           }` : ""}
@@ -1037,6 +1116,20 @@ function ResultStep({
             <ul className="mt-3 max-h-48 space-y-1 overflow-auto text-sm">
               {unmatched.map((r) => (
                 <ResultRow key={r.row} row={r} tone="warning" />
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {skippedName.length > 0 && (
+          <div className="mt-5 rounded-lg border border-danger-600/30 bg-danger-50 p-4">
+            <p className="text-sm font-semibold text-danger-600">
+              {skippedName.length} row{skippedName.length === 1 ? "" : "s"}{" "}
+              skipped because the name doesn&apos;t match (not updated)
+            </p>
+            <ul className="mt-3 max-h-48 space-y-1 overflow-auto text-sm">
+              {skippedName.map((r) => (
+                <ResultRow key={r.row} row={r} tone="danger" />
               ))}
             </ul>
           </div>

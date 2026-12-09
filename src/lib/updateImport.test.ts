@@ -10,6 +10,7 @@ import type {
 } from "@/types/alumni";
 
 import {
+  applyAnywayField,
   fieldLabel,
   formatCell,
   ignoredColumns,
@@ -18,6 +19,7 @@ import {
   manualEditDate,
   manualEditHeadline,
   manualEditor,
+  nameMismatchText,
   partitionPreviewRows,
   previewGate,
 } from "./updateImport";
@@ -356,5 +358,41 @@ describe("warn-don't-block invariant (#420)", () => {
     // manual-edit count, directly or through `previewGate`.
     expect(wizard).toContain("disabled={!canApply || updating}");
     expect(wizard).not.toMatch(/disabled=\{[^}]*manualEdit/i);
+  });
+});
+
+describe("name doesn't match (#734)", () => {
+  const mismatch = { file_name: "Bob Jones", database_name: "Jane Doe" };
+  const flagged = (n: number) =>
+    row({ row: n, status: "update", name_mismatch: mismatch });
+
+  it("says what the file and the database each hold", () => {
+    expect(nameMismatchText(mismatch)).toBe(
+      "Name doesn't match: file says Bob Jones, database has Jane Doe",
+    );
+  });
+
+  it("holds flagged rows back from the Apply count until ticked", () => {
+    const p = preview({
+      rows: [flagged(2), row({ row: 3, status: "update" }), flagged(4)],
+      summary: { total: 3, matched: 3, with_changes: 3 },
+    });
+    expect(previewGate(p).willApply).toBe(1);
+    expect(previewGate(p, new Set([4])).willApply).toBe(2);
+    expect(previewGate(p, new Set([2, 4])).willApply).toBe(3);
+  });
+
+  it("blocks Apply when every change is an unticked mismatch", () => {
+    const p = preview({
+      rows: [flagged(2)],
+      summary: { total: 1, matched: 1, with_changes: 1 },
+    });
+    expect(previewGate(p).canApply).toBe(false);
+    expect(previewGate(p, new Set([2])).canApply).toBe(true);
+  });
+
+  it("sends ticked rows as a sorted comma list", () => {
+    expect(applyAnywayField(new Set([7, 2, 5]))).toBe("2,5,7");
+    expect(applyAnywayField(new Set())).toBe("");
   });
 });
