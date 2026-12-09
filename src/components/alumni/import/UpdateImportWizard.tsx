@@ -624,8 +624,8 @@ function ReviewStep({
         <SummaryCard label="Matched" value={summary.matched} />
         <SummaryCard
           label="Will update"
-          value={summary.with_changes}
-          tone={summary.with_changes > 0 ? "success" : undefined}
+          value={willApply}
+          tone={willApply > 0 ? "success" : undefined}
         />
         <SummaryCard
           label="Unmatched"
@@ -641,9 +641,10 @@ function ReviewStep({
 
       <p className="text-sm text-gray-700">
         <span className="font-semibold text-gray-900">
-          {summary.with_changes}
+          {willApply}
         </span>{" "}
-        profile{summary.with_changes === 1 ? "" : "s"} will be updated
+        {/* Held-back name mismatches (#734) are not counted until ticked. */}
+        profile{willApply === 1 ? "" : "s"} will be updated
         {" · "}
         {summary.unmatched} unmatched
         {" · "}
