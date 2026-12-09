@@ -12225,6 +12225,13 @@ export interface components {
             would_email: number;
             /** Previously Emailed */
             previously_emailed: number;
+            /**
+             * Already Restarted
+             * @default false
+             */
+            already_restarted: boolean;
+            /** Restarted On */
+            restarted_on: string | null;
         };
         /**
          * SurveyNewCycleRequest
@@ -12240,6 +12247,11 @@ export interface components {
              * Format: date
              */
             start_date: string;
+            /**
+             * Force
+             * @default false
+             */
+            force?: boolean;
         };
         /**
          * SurveyNonResponder

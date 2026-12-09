@@ -12,8 +12,14 @@
  * `new-cycle` endpoint one year at a time. Each call freezes that year's old
  * campaign numbers first (api#714). Years whose preview would email nobody are
  * left alone. Text-only: no icons in new UI.
+ *
+ * api#736: a second press restarted every year AGAIN (abandoning the reminders
+ * of the cycle just started and re-sending the first survey). Years the preview
+ * marks `already_restarted` are now skipped and listed, the run is guarded
+ * against a double click, and this button never sends `force` — the server
+ * refuses a restart within 14 days with a 409, which is reported as skipped.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +34,7 @@ import { useToast } from "@/components/ui/Toast";
 import { ApiClientError, clientGet, clientPostJson } from "@/lib/api-client";
 import type { components } from "@/types/api.gen";
 
-import { planBulkNewCycle } from "./bulk-new-cycle";
+import { formatRestartDate, planBulkNewCycle } from "./bulk-new-cycle";
 
 type SurveyScheduleItem = components["schemas"]["SurveyScheduleItem"];
 type SurveyNewCyclePreview = components["schemas"]["SurveyNewCyclePreview"];
@@ -72,6 +78,9 @@ export function SurveyBulkNewCycle() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(0);
+  // Set synchronously on the first click so a double click cannot start a
+  // second run before React re-renders the disabled button (api#736).
+  const runningRef = useRef(false);
 
   const load = useCallback(async () => {
     setPreviews(null);
@@ -109,10 +118,14 @@ export function SurveyBulkNewCycle() {
   const plan = previews ? planBulkNewCycle(previews) : null;
 
   const run = async () => {
-    if (!plan || !date || running) return;
+    if (!plan || !date || running || runningRef.current) return;
+    runningRef.current = true;
     setRunning(true);
     setDone(0);
     const failed: number[] = [];
+    // Refused by the server because the year was restarted in the last 14 days
+    // (someone else pressed it since this dialog loaded). Never forced here.
+    const refused: number[] = [];
     // One year at a time: each call is its own transaction (freeze old numbers,
     // advance the cycle), so a failure on one year never half-applies another.
     for (const p of plan.years) {
@@ -122,25 +135,35 @@ export function SurveyBulkNewCycle() {
           `/survey/schedules/${p.graduation_year}/new-cycle`,
           body,
         );
-      } catch {
-        failed.push(p.graduation_year);
+      } catch (err) {
+        if (err instanceof ApiClientError && err.status === 409) {
+          refused.push(p.graduation_year);
+        } else {
+          failed.push(p.graduation_year);
+        }
       }
       setDone((n) => n + 1);
     }
+    runningRef.current = false;
     setRunning(false);
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("survey:schedules-changed"));
     }
+    const started = plan.years.length - failed.length - refused.length;
+    const refusedNote =
+      refused.length > 0
+        ? ` Skipped (already restarted in the last 14 days): ${refused.join(", ")}.`
+        : "";
     if (failed.length === 0) {
       setOpen(false);
       toast.success(
-        `Started a new survey cycle for ${yearsLabel(plan.years.length)}. About ${plan.totalPeople.toLocaleString()} emails go out on ` +
-          `${formatDate(date)} at the daily send.`,
+        `Started a new survey cycle for ${yearsLabel(started)}. Emails go out on ` +
+          `${formatDate(date)} at the daily send.${refusedNote}`,
       );
     } else {
       toast.error(
         `These years did not start: ${failed.join(", ")}. The rest did. ` +
-          `Use the per-year button for the ones listed.`,
+          `Use the per-year button for the ones listed.${refusedNote}`,
       );
       void load();
     }
@@ -171,7 +194,14 @@ export function SurveyBulkNewCycle() {
             ) : plan === null ? (
               <p>Loading the counts for every year…</p>
             ) : plan.years.length === 0 ? (
-              <p>No scheduled year has anyone left to email.</p>
+              <>
+                <p>
+                  {plan.alreadyRestarted.length > 0
+                    ? "Every scheduled year was already restarted in the last 14 days or has nobody left to email. Nothing to start."
+                    : "No scheduled year has anyone left to email."}
+                </p>
+                <AlreadyRestartedList years={plan.alreadyRestarted} />
+              </>
             ) : (
               <>
                 <p className="font-medium text-gray-900">
@@ -207,6 +237,7 @@ export function SurveyBulkNewCycle() {
                     </tbody>
                   </table>
                 </div>
+                <AlreadyRestartedList years={plan.alreadyRestarted} />
                 {plan.skipped.length > 0 ? (
                   <p className="text-xs text-gray-500">
                     Left alone (nobody to email): {plan.skipped.join(", ")}.
@@ -268,5 +299,31 @@ export function SurveyBulkNewCycle() {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/**
+ * Years the bulk button leaves alone because their current cycle was started in
+ * the last 14 days (api#736). Shown so a second press explains itself instead
+ * of silently doing less.
+ */
+export function AlreadyRestartedList({
+  years,
+}: {
+  years: { graduation_year: number; restarted_on: string | null }[];
+}) {
+  if (years.length === 0) return null;
+  return (
+    <div className="text-xs text-gray-500">
+      <p>Left alone (already restarted, reminders still going out):</p>
+      <ul className="mt-1 list-none space-y-0.5 pl-0">
+        {years.map((y) => (
+          <li key={y.graduation_year}>
+            {y.graduation_year}: already restarted{" "}
+            {formatRestartDate(y.restarted_on)}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
