@@ -7484,6 +7484,20 @@ export interface components {
             edited_by_source: string;
         };
         /**
+         * AlumniUpdateNameMismatch
+         * @description Set on a matched preview row whose name clearly belongs to someone else
+         *     (api#734): the BYU ID / Net ID matched, but the first/last name in the file
+         *     does not (rule: ``import_csv.names_clearly_differ``). Unlike
+         *     ``overwrites_manual_edit`` this BLOCKS: the commit skips the row unless its
+         *     row number is sent in ``apply_anyway_rows``.
+         */
+        AlumniUpdateNameMismatch: {
+            /** File Name */
+            file_name: string;
+            /** Database Name */
+            database_name: string;
+        };
+        /**
          * AlumniUpdatePreview
          * @description ``POST /alumni/import/update/preview`` dry-run report.
          */
@@ -7514,6 +7528,11 @@ export interface components {
             unmatched: number;
             /** Errors */
             errors: number;
+            /**
+             * Skipped Name Mismatch
+             * @default 0
+             */
+            skipped_name_mismatch: number;
             /** Updated Ids */
             updated_ids: number[];
             /** Results */
@@ -7548,11 +7567,13 @@ export interface components {
             /** Message */
             message: string | null;
             overwrites_manual_edit: components["schemas"]["AlumniUpdateManualEditWarning"] | null;
+            name_mismatch: components["schemas"]["AlumniUpdateNameMismatch"] | null;
         };
         /**
          * AlumniUpdateRowResult
          * @description Per-row outcome in an update commit. ``status`` is ``updated``,
-         *     ``unchanged``, ``unmatched``, ``unmatched_archived``, or ``error``.
+         *     ``unchanged``, ``unmatched``, ``unmatched_archived``,
+         *     ``skipped_name_mismatch`` (api#734), or ``error``.
          */
         AlumniUpdateRowResult: {
             /** Row */
@@ -7583,6 +7604,11 @@ export interface components {
              * @default 0
              */
             overwrites_manual_edit: number;
+            /**
+             * Name Mismatches
+             * @default 0
+             */
+            name_mismatches: number;
         };
         /**
          * AlumniWriteResult
@@ -8317,6 +8343,8 @@ export interface components {
         Body_update_import_alumni_alumni_import_update_post: {
             /** File */
             file: string;
+            /** Apply Anyway Rows */
+            apply_anyway_rows?: string | null;
         };
         /** Body_upload_headshot_alumni__alumni_id__headshot_put */
         Body_upload_headshot_alumni__alumni_id__headshot_put: {

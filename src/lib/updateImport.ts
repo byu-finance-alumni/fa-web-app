@@ -14,6 +14,7 @@
 
 import type {
   UpdateImportManualEditWarning,
+  UpdateImportNameMismatch,
   UpdateImportPreview,
   UpdateImportRowReport,
 } from "@/types/alumni";
@@ -74,21 +75,61 @@ export function partitionPreviewRows(rows: UpdateImportRowReport[]): {
  * matches everyone and changes nothing must not be appliable — there is nothing
  * to confirm, and offering the button invites a pointless bulk write.
  */
-export function previewGate(preview: UpdateImportPreview): {
+export function previewGate(
+  preview: UpdateImportPreview,
+  applyAnyway: ReadonlySet<number> = new Set(),
+): {
   /** The header row was usable — rows were evaluated. */
   headersOk: boolean;
   /** Matched fine, but every value in the file is already stored. */
   nothingToDo: boolean;
+  /** Rows Apply will actually write: changed rows minus name mismatches the
+   *  operator has not ticked "Apply anyway" on (#734). */
+  willApply: number;
   /** Enable the Apply button. */
   canApply: boolean;
 } {
   const headersOk = preview.columns_ok;
   const withChanges = preview.summary.with_changes;
+  const held = heldNameMismatchRows(preview, applyAnyway).length;
+  const willApply = Math.max(0, withChanges - held);
   return {
     headersOk,
     nothingToDo: headersOk && withChanges === 0,
-    canApply: headersOk && withChanges > 0,
+    willApply,
+    canApply: headersOk && willApply > 0,
   };
+}
+
+/* ------------------------------------------- name doesn't match (#734) --- */
+
+/**
+ * A wrong Net ID / BYU ID in the sheet used to silently overwrite a different
+ * alum's record. The backend now flags a matched row whose name clearly
+ * belongs to someone else (`name_mismatch`) and SKIPS it on apply unless the
+ * operator ticks "Apply anyway" for that row. The server enforces the skip;
+ * the tick only sends the row number in `apply_anyway_rows`.
+ */
+export function nameMismatchText(m: UpdateImportNameMismatch): string {
+  return `Name doesn't match: file says ${m.file_name || "—"}, database has ${
+    m.database_name || "—"
+  }`;
+}
+
+/** Changed rows the commit will skip: flagged and not ticked. */
+export function heldNameMismatchRows(
+  preview: UpdateImportPreview,
+  applyAnyway: ReadonlySet<number>,
+): UpdateImportRowReport[] {
+  return preview.rows.filter(
+    (r) =>
+      r.status === "update" && r.name_mismatch != null && !applyAnyway.has(r.row),
+  );
+}
+
+/** The `apply_anyway_rows` form value: ticked row numbers, comma-separated. */
+export function applyAnywayField(applyAnyway: ReadonlySet<number>): string {
+  return [...applyAnyway].sort((a, b) => a - b).join(",");
 }
 
 /**

@@ -1307,7 +1307,8 @@ export async function previewUpdateImport(
 }
 
 /**
- * Commit the update via POST /alumni/import/update (multipart `file`) — the SAME
+ * Commit the update via POST /alumni/import/update (multipart `file`, plus the
+ * optional `apply_anyway_rows` override list, #734) — the SAME
  * file the preview validated. Returns the per-row outcome, or a mapped error. On
  * success refresh the alumni list plus the dashboard/geography aggregates the
  * mass-update may have moved.
@@ -1317,6 +1318,12 @@ export async function commitUpdateImport(
 ): Promise<UpdateImportResultState> {
   const fd = importFormData(formData);
   if (!fd) return { ok: false, error: "Choose a .csv file to update from." };
+  // Rows the operator ticked "Apply anyway" on (#734). The server recomputes
+  // every name mismatch itself; this can only override, never hide one.
+  const applyAnyway = formData.get("apply_anyway_rows");
+  if (typeof applyAnyway === "string" && applyAnyway.trim()) {
+    fd.append("apply_anyway_rows", applyAnyway.trim());
+  }
   try {
     const data = await apiPostForm<UpdateImportResult>(
       "/alumni/import/update",
