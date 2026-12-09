@@ -79,7 +79,7 @@ export function singleNewCycleRequest(
   if (preview?.already_restarted && confirmedRestartAgain) {
     return { start_date: startDate, force: true };
   }
-  return { start_date: startDate };
+  return { start_date: startDate, force: false };
 }
 
 /** Whether the single-year confirm may be pressed. */

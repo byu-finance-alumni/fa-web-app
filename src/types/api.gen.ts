@@ -973,6 +973,12 @@ export interface paths {
          *     file omits are left unchanged, unrecognized columns are ignored; unmatched
          *     rows are reported, never created; rows with no effective change are reported
          *     ``unchanged``. An unusable header row updates nothing.
+         *
+         *     Name guard (api#734): a row whose BYU ID / Net ID matches but whose name
+         *     clearly belongs to someone else is SKIPPED (``skipped_name_mismatch``)
+         *     unless its 1-based row number is listed in ``apply_anyway_rows``
+         *     (comma-separated) — the preview's "Apply anyway" tick. The mismatch itself
+         *     is recomputed server-side; the field can only override, never suppress.
          */
         post: operations["update_import_alumni_alumni_import_update_post"];
         delete?: never;
@@ -5265,6 +5271,10 @@ export interface paths {
          *     "I mistyped the start date" correction and must never re-email anyone; this
          *     one is the annual re-run and always will. Confirm with the user against
          *     `new-cycle/preview` first — the send it sets up cannot be recalled.
+         *
+         *     409 when the year's current cycle was itself started less than 14 days ago
+         *     (api#736: a second press would abandon its reminders and re-send the first
+         *     survey), unless the body sets `force: true`.
          */
         post: operations["start_survey_new_cycle_survey_schedules__grad_year__new_cycle_post"];
         delete?: never;
@@ -12279,7 +12289,7 @@ export interface components {
              * Force
              * @default false
              */
-            force?: boolean;
+            force: boolean;
         };
         /**
          * SurveyNonResponder

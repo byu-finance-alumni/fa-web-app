@@ -130,7 +130,7 @@ export function SurveyBulkNewCycle() {
     // advance the cycle), so a failure on one year never half-applies another.
     for (const p of plan.years) {
       try {
-        const body: SurveyNewCycleRequest = { start_date: date };
+        const body: SurveyNewCycleRequest = { start_date: date, force: false };
         await clientPostJson<SurveyScheduleItem>(
           `/survey/schedules/${p.graduation_year}/new-cycle`,
           body,

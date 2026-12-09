@@ -80,6 +80,7 @@ describe("single-year new cycle (api#736)", () => {
   it("never sends force for a year that was not restarted", () => {
     expect(singleNewCycleRequest("2026-12-10", fresh, true)).toEqual({
       start_date: "2026-12-10",
+      force: false,
     });
     expect(canStartSingleNewCycle(fresh, false)).toBe(true);
   });
@@ -87,6 +88,7 @@ describe("single-year new cycle (api#736)", () => {
     expect(canStartSingleNewCycle(restarted, false)).toBe(false);
     expect(singleNewCycleRequest("2026-12-10", restarted, false)).toEqual({
       start_date: "2026-12-10",
+      force: false,
     });
   });
   it("sends force only after that confirm", () => {
