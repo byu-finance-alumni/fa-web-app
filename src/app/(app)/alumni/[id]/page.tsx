@@ -1671,6 +1671,34 @@ export async function AlumniProfileView({
                 </Panel>
               ) : undefined
             }
+            conferences={
+              /* Conferences list (fa-web-api #741 / #742): one line per
+                 conference attended, repeats included — the API never
+                 collapses them. Its own tab, separate from the Engagement
+                 history chips. Hidden when there are none. */
+              profile.conferences.length ? (
+                <Panel title="Conferences">
+                  <ul>
+                    {profile.conferences.map((c, i) => (
+                      <li
+                        key={`${c.event_id}-${i}`}
+                        className="flex items-baseline justify-between gap-3 border-b border-gray-100 py-2.5 last:border-0"
+                      >
+                        <Link
+                          href={`/events/${c.event_id}`}
+                          className="text-sm font-medium text-gray-900 hover:text-brand-blue-600 hover:underline"
+                        >
+                          {c.event_name}
+                        </Link>
+                        <span className="shrink-0 text-xs tabular-nums text-gray-500">
+                          {fmtDate(c.event_date) ?? "No date"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
+              ) : undefined
+            }
             surveys={
               /* `profile.surveys` is DERIVED server-side (#40) from the alum's
                  real survey activity — responses, the send log, and their

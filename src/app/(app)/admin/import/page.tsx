@@ -3,7 +3,11 @@ import { Topbar } from "@/components/shell/Topbar";
 import { AccessCheckError } from "@/components/shared/AccessCheckError";
 import { readAuthContext } from "@/lib/auth-context";
 import { isUserAdmin } from "@/constants/roles";
-import { canImportAlumni } from "@/constants/capabilities";
+import {
+  canCreateAlumni,
+  canImportAlumni,
+  canImportEvents,
+} from "@/constants/capabilities";
 import { ImportHub } from "@/components/alumni/import/ImportHub";
 
 /**
@@ -26,11 +30,18 @@ import { ImportHub } from "@/components/alumni/import/ImportHub";
 export default async function ImportHubPage() {
   let canImport = false;
   let canDonations = false;
+  let canConference = false;
+  let canConferenceFriends = false;
   const auth = await readAuthContext();
   if (auth.status === "ok") {
     const ctx = auth.ctx;
     canImport = canImportAlumni(ctx.capabilities);
     canDonations = isUserAdmin(ctx.roles);
+    // Conference imports (fa-web-api #741 / #742): they create events, so
+    // `events.import`; Conference Friends also creates friend records.
+    canConference = canImportEvents(ctx.capabilities);
+    canConferenceFriends =
+      canConference && canCreateAlumni(ctx.capabilities);
   }
   if (auth.status === "unavailable") {
     return (
@@ -46,7 +57,12 @@ export default async function ImportHubPage() {
     <>
       <Topbar breadcrumb={[{ label: "Admin" }, { label: "Import" }]} />
       <main className="flex-1 overflow-auto p-6">
-        <ImportHub canFullAccess={canImport} canDonations={canDonations} />
+        <ImportHub
+          canFullAccess={canImport}
+          canDonations={canDonations}
+          canConference={canConference}
+          canConferenceFriends={canConferenceFriends}
+        />
       </main>
     </>
   );

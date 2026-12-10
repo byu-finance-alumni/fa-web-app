@@ -3410,6 +3410,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conference-import/alumni/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conference Alumni Template
+         * @description The Conference template: exactly Net ID, First name, Last name,
+         *     Conference (the year goes inside the conference name).
+         */
+        get: operations["conference_alumni_template_conference_import_alumni_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conference-import/alumni/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Conference Alumni
+         * @description Dry run (NO writes): groups rows by Conference, matches each Net ID, and
+         *     flags name mismatches, unknown Net IDs, people already attending and
+         *     repeated rows.
+         */
+        post: operations["preview_conference_alumni_conference_import_alumni_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conference-import/alumni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Conference Alumni
+         * @description Write the import: creates each missing conference event and adds every
+         *     ``ready`` row as an attendee. A ``name_mismatch`` row is SKIPPED
+         *     (``skipped_name_mismatch``) unless its 1-based row number is listed in
+         *     ``apply_anyway_rows`` (comma-separated) — the preview's "Apply anyway"
+         *     tick. The mismatch is recomputed here; the field can only override.
+         */
+        post: operations["commit_conference_alumni_conference_import_alumni_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conference-import/friends/template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conference Friends Template
+         * @description Every friend column plus Conference. Required per row: first name, last
+         *     name, one of email / phone / LinkedIn, and Conference.
+         */
+        get: operations["conference_friends_template_conference_import_friends_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conference-import/friends/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Conference Friends
+         * @description Dry run (NO writes): rejects rows missing a name, a contact method or a
+         *     Conference; matches existing friends on full name + email or phone.
+         */
+        post: operations["preview_conference_friends_conference_import_friends_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conference-import/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Conference Friends
+         * @description Create or match each friend and add them to their conference event
+         *     (created if missing). Rejected rows are reported, never written.
+         */
+        post: operations["commit_conference_friends_conference_import_friends_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nettreks": {
         parameters: {
             query?: never;
@@ -8270,6 +8400,18 @@ export interface components {
             /** Birth Day */
             birth_day: number | null;
         };
+        /** Body_commit_conference_alumni_conference_import_alumni_post */
+        Body_commit_conference_alumni_conference_import_alumni_post: {
+            /** File */
+            file: string;
+            /** Apply Anyway Rows */
+            apply_anyway_rows?: string | null;
+        };
+        /** Body_commit_conference_friends_conference_import_friends_post */
+        Body_commit_conference_friends_conference_import_friends_post: {
+            /** File */
+            file: string;
+        };
         /** Body_create_attendee_friends_events__event_id__attendees_match_friends_post */
         Body_create_attendee_friends_events__event_id__attendees_match_friends_post: {
             /** File */
@@ -8309,6 +8451,16 @@ export interface components {
         };
         /** Body_preview_attendee_sheet_events__event_id__attendees_sheet_preview_post */
         Body_preview_attendee_sheet_events__event_id__attendees_sheet_preview_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_preview_conference_alumni_conference_import_alumni_preview_post */
+        Body_preview_conference_alumni_conference_import_alumni_preview_post: {
+            /** File */
+            file: string;
+        };
+        /** Body_preview_conference_friends_conference_import_friends_preview_post */
+        Body_preview_conference_friends_conference_import_friends_preview_post: {
             /** File */
             file: string;
         };
@@ -8457,6 +8609,349 @@ export interface components {
             by_graduation_year: components["schemas"]["YearCount"][];
             /** Alumni */
             alumni: components["schemas"]["CityAlumniRow"][];
+        };
+        /**
+         * ConferenceAlumniItem
+         * @description Per-row outcome. ``status``: ``added``, ``added_anyway`` (a name
+         *     mismatch the operator ticked), ``skipped_name_mismatch``,
+         *     ``unknown_net_id``, ``already_attending``, ``duplicate`` or ``error``.
+         */
+        ConferenceAlumniItem: {
+            /** Row */
+            row: number;
+            /** Net Id */
+            net_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Conference */
+            conference: string;
+            /** Status */
+            status: string;
+            /** Alumni Id */
+            alumni_id: number | null;
+            /** Event Id */
+            event_id: number | null;
+            /** Message */
+            message: string | null;
+        };
+        /**
+         * ConferenceAlumniPreview
+         * @description ``POST /conference-import/alumni/preview`` — a DRY RUN, nothing written.
+         */
+        ConferenceAlumniPreview: {
+            /** Columns Ok */
+            columns_ok: boolean;
+            /**
+             * Header Errors
+             * @default []
+             */
+            header_errors: string[];
+            /**
+             * Ignored Columns
+             * @default []
+             */
+            ignored_columns: string[];
+            summary: components["schemas"]["ConferenceAlumniSummary"];
+            /**
+             * Conferences
+             * @default []
+             */
+            conferences: components["schemas"]["ConferenceGroup"][];
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ConferenceAlumniRow"][];
+        };
+        /**
+         * ConferenceAlumniResult
+         * @description ``POST /conference-import/alumni`` result. ``added`` includes
+         *     ``added_anyway``. ``imported`` is false (with ``error``) only when the
+         *     whole write failed and nothing was saved.
+         */
+        ConferenceAlumniResult: {
+            /** Imported */
+            imported: boolean;
+            /** Error */
+            error: string | null;
+            /** Added */
+            added: number;
+            /** Added Anyway */
+            added_anyway: number;
+            /** Skipped Name Mismatch */
+            skipped_name_mismatch: number;
+            /** Unknown Net Ids */
+            unknown_net_ids: number;
+            /** Already Attending */
+            already_attending: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Errors */
+            errors: number;
+            /** Events Created */
+            events_created: number;
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["ConferenceEventResult"][];
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["ConferenceAlumniItem"][];
+            /**
+             * Header Errors
+             * @default []
+             */
+            header_errors: string[];
+        };
+        /**
+         * ConferenceAlumniRow
+         * @description One file row. ``status``: ``ready``, ``name_mismatch`` (Net ID matched,
+         *     name clearly differs: skipped unless "Apply anyway" is ticked for this row),
+         *     ``unknown_net_id`` (skipped), ``already_attending``, ``duplicate`` (same
+         *     person + same conference earlier in the file) or ``error``.
+         *     ``file_name`` is the name as the file spells it; ``database_name`` the
+         *     stored name of the matched record.
+         */
+        ConferenceAlumniRow: {
+            /** Row */
+            row: number;
+            /** Net Id */
+            net_id: string | null;
+            /** First Name */
+            first_name: string | null;
+            /** Last Name */
+            last_name: string | null;
+            /** Conference */
+            conference: string;
+            /** Status */
+            status: string;
+            /** Alumni Id */
+            alumni_id: number | null;
+            /** File Name */
+            file_name: string | null;
+            /** Database Name */
+            database_name: string | null;
+            /** Message */
+            message: string | null;
+        };
+        /** ConferenceAlumniSummary */
+        ConferenceAlumniSummary: {
+            /** Total Rows */
+            total_rows: number;
+            /** Ready */
+            ready: number;
+            /** Name Mismatches */
+            name_mismatches: number;
+            /** Unknown Net Ids */
+            unknown_net_ids: number;
+            /** Already Attending */
+            already_attending: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Errors */
+            errors: number;
+            /** Conferences */
+            conferences: number;
+            /** New Conferences */
+            new_conferences: number;
+        };
+        /**
+         * ConferenceAttendedRead
+         * @description One line of the profile's "Conferences" list (api#741 / api#742).
+         *
+         *     One entry per conference ATTENDANCE row, never collapsed: two different
+         *     conference events that share a name and date are two lines. A conference
+         *     is an attended event whose type or name contains "conference" (the
+         *     conference imports create their events with type "Conference").
+         */
+        ConferenceAttendedRead: {
+            /** Event Id */
+            event_id: number;
+            /** Event Name */
+            event_name: string;
+            /** Event Date */
+            event_date: string | null;
+        };
+        /**
+         * ConferenceEventResult
+         * @description An event the commit wrote attendees to.
+         */
+        ConferenceEventResult: {
+            /** Event Id */
+            event_id: number;
+            /** Event Name */
+            event_name: string;
+            /** Created */
+            created: boolean;
+            /** Attendees Added */
+            attendees_added: number;
+        };
+        /**
+         * ConferenceFriendItem
+         * @description Per-row outcome. ``status``: ``created``, ``linked`` (an existing friend,
+         *     or the friend an earlier row created), ``already_attending``,
+         *     ``duplicate``, ``existing_alumnus`` or ``rejected``.
+         */
+        ConferenceFriendItem: {
+            /** Row */
+            row: number;
+            /** Name */
+            name: string;
+            /** Conference */
+            conference: string;
+            /** Status */
+            status: string;
+            /** Alumni Id */
+            alumni_id: number | null;
+            /** Friend Id */
+            friend_id: string | null;
+            /** Event Id */
+            event_id: number | null;
+            /** Message */
+            message: string | null;
+        };
+        /**
+         * ConferenceFriendPreview
+         * @description ``POST /conference-import/friends/preview`` — a DRY RUN, nothing written.
+         */
+        ConferenceFriendPreview: {
+            /** Columns Ok */
+            columns_ok: boolean;
+            /**
+             * Header Errors
+             * @default []
+             */
+            header_errors: string[];
+            /**
+             * Ignored Columns
+             * @default []
+             */
+            ignored_columns: string[];
+            summary: components["schemas"]["ConferenceFriendSummary"];
+            /**
+             * Conferences
+             * @default []
+             */
+            conferences: components["schemas"]["ConferenceGroup"][];
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["ConferenceFriendRow"][];
+        };
+        /**
+         * ConferenceFriendResult
+         * @description ``POST /conference-import/friends`` result.
+         */
+        ConferenceFriendResult: {
+            /** Created */
+            created: number;
+            /** Linked */
+            linked: number;
+            /** Already Attending */
+            already_attending: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Existing Alumni */
+            existing_alumni: number;
+            /** Rejected */
+            rejected: number;
+            /** Events Created */
+            events_created: number;
+            /**
+             * Events
+             * @default []
+             */
+            events: components["schemas"]["ConferenceEventResult"][];
+            /**
+             * Items
+             * @default []
+             */
+            items: components["schemas"]["ConferenceFriendItem"][];
+            /**
+             * Header Errors
+             * @default []
+             */
+            header_errors: string[];
+        };
+        /**
+         * ConferenceFriendRow
+         * @description One file row. ``status``: ``new_friend`` (``same_as_row`` set when an
+         *     earlier row creates the same person), ``existing_friend`` (matched on full
+         *     name + email or phone; ``friend_alumni_id`` / ``friend_id`` name it),
+         *     ``already_attending``, ``duplicate``, ``existing_alumnus`` (the email
+         *     belongs to an alumni record — no friend is created) or ``error`` (missing
+         *     name / contact method / conference, or an invalid value).
+         */
+        ConferenceFriendRow: {
+            /** Row */
+            row: number;
+            /** Name */
+            name: string;
+            /** First Name */
+            first_name: string | null;
+            /** Last Name */
+            last_name: string | null;
+            /** Email */
+            email: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Linkedin Url */
+            linkedin_url: string | null;
+            /** Conference */
+            conference: string;
+            /** Status */
+            status: string;
+            /** Friend Alumni Id */
+            friend_alumni_id: number | null;
+            /** Friend Id */
+            friend_id: string | null;
+            /** Same As Row */
+            same_as_row: number | null;
+            /** Message */
+            message: string | null;
+        };
+        /** ConferenceFriendSummary */
+        ConferenceFriendSummary: {
+            /** Total Rows */
+            total_rows: number;
+            /** New Friends */
+            new_friends: number;
+            /** Existing Friends */
+            existing_friends: number;
+            /** Already Attending */
+            already_attending: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Existing Alumni */
+            existing_alumni: number;
+            /** Rejected */
+            rejected: number;
+            /** Conferences */
+            conferences: number;
+            /** New Conferences */
+            new_conferences: number;
+        };
+        /**
+         * ConferenceGroup
+         * @description One distinct Conference value in the file. ``event_id`` is the existing
+         *     event it will be added to (``event_exists``), or null when the import will
+         *     create it. ``attendees`` counts the rows that will be ADDED to it as the
+         *     file stands (for the alumni import, name-mismatch rows are NOT counted:
+         *     they only go in when "Apply anyway" is ticked).
+         */
+        ConferenceGroup: {
+            /** Conference */
+            conference: string;
+            /** Event Id */
+            event_id: number | null;
+            /** Event Exists */
+            event_exists: boolean;
+            /** Attendees */
+            attendees: number;
         };
         /** ContactCreate */
         ContactCreate: {
@@ -11246,6 +11741,11 @@ export interface components {
              * @default []
              */
             events: components["schemas"]["EventAttendedRead"][];
+            /**
+             * Conferences
+             * @default []
+             */
+            conferences: components["schemas"]["ConferenceAttendedRead"][];
             /**
              * Engagement History
              * @default []
@@ -17067,6 +17567,178 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SheetCommitResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conference_alumni_template_conference_import_alumni_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    preview_conference_alumni_conference_import_alumni_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_conference_alumni_conference_import_alumni_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenceAlumniPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_conference_alumni_conference_import_alumni_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_commit_conference_alumni_conference_import_alumni_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenceAlumniResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conference_friends_template_conference_import_friends_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    preview_conference_friends_conference_import_friends_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_conference_friends_conference_import_friends_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenceFriendPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_conference_friends_conference_import_friends_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_commit_conference_friends_conference_import_friends_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConferenceFriendResult"];
                 };
             };
             /** @description Validation Error */
