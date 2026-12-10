@@ -78,9 +78,10 @@ export const NAV: NavItem[] = [
       { href: "/friends", label: "Friends" },
     ],
   },
-  // Outreach (#887): Events and NetTreks under one entry, at the owner's
-  // request. Named "Outreach" rather than "Activities" because Insights already
-  // holds an "Activity" page and the two would read as the same thing.
+  // Engagement (#887; was "Outreach" until fa-web-app#999): Events and
+  // NetTreks under one entry, at the owner's request. Not "Activities" because
+  // Insights already holds an "Activity" page and the two would read as the
+  // same thing. The rename is the LABEL only: routes stay under /outreach.
   // NetTreks is Amy's per-area NetTrek Hosts / Area Alumni reports. Every
   // backend route behind it is gated on `alumni.export` — the reports are lists
   // of named alumni with contact details, built to be downloaded — so the entry
@@ -88,7 +89,7 @@ export const NAV: NavItem[] = [
   // stays visible to everyone, so the group always appears.
   {
     href: "/events",
-    label: "Outreach",
+    label: "Engagement",
     children: [
       { href: "/events", label: "Events" },
       // The Outreach interest lists — who said on the survey they would come
