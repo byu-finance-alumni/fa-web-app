@@ -1251,6 +1251,61 @@ export interface paths {
         patch: operations["update_interaction_alumni__alumni_id__interactions__interaction_id__patch"];
         trace?: never;
     };
+    "/alumni/{alumni_id}/custom-engagements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Custom Engagements
+         * @description The alum's custom engagements (api#744), newest first. Any role that
+         *     can read the profile; the profile payload carries the same list as
+         *     ``custom_engagements``. ``can_delete`` is resolved for the caller.
+         */
+        get: operations["list_custom_engagements_alumni__alumni_id__custom_engagements_get"];
+        put?: never;
+        /**
+         * Add Custom Engagement
+         * @description Add a custom engagement -- a free-text label plus month and year -- to
+         *     the alum's Engagement history (api#744).
+         *
+         *     Same gate (and the same write throttle) as logging an interaction:
+         *     ``interactions.create``, held by every role by default, professors
+         *     included. Audited as ``add_custom_engagement``.
+         */
+        post: operations["add_custom_engagement_alumni__alumni_id__custom_engagements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/alumni/{alumni_id}/custom-engagements/{custom_engagement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Custom Engagement
+         * @description Remove a custom engagement (api#744). 404 if missing or on another alum.
+         *
+         *     Same rule as deleting an interaction: ``interactions.create`` to reach it,
+         *     plus ``alumni.edit`` to remove one somebody else added. Audited as
+         *     ``delete_custom_engagement`` with what the chip said.
+         */
+        delete: operations["delete_custom_engagement_alumni__alumni_id__custom_engagements__custom_engagement_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/alumni/{alumni_id}/tasks": {
         parameters: {
             query?: never;
@@ -8622,6 +8677,51 @@ export interface components {
             /** Last Verified At */
             last_verified_at: string | null;
         };
+        /**
+         * CustomEngagementCreate
+         * @description Add a custom engagement to an alum's Engagement history (api#744).
+         *
+         *     A free-text ``label`` (e.g. "Case competition host") plus the ``month``
+         *     (1-12) and ``year`` it happened. All three are required.
+         */
+        CustomEngagementCreate: {
+            /** Label */
+            label: string;
+            /** Month */
+            month: number;
+            /** Year */
+            year: number;
+        };
+        /**
+         * CustomEngagementRead
+         * @description One custom engagement (api#744). The profile collapses rows with the
+         *     same label (case-insensitive) into one chip whose hover lists every
+         *     month/year.
+         *
+         *     ``can_delete`` is resolved for the CALLER: their own rows always, anyone's
+         *     with ``alumni.edit`` -- the same rule as deleting an interaction. The
+         *     author is never disclosed (no user id, no name).
+         */
+        CustomEngagementRead: {
+            /** Custom Engagement Id */
+            custom_engagement_id: number;
+            /** Label */
+            label: string;
+            /** Month */
+            month: number;
+            /** Year */
+            year: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
+        };
         /** DBHealthResponse */
         DBHealthResponse: {
             /** Status */
@@ -11251,6 +11351,11 @@ export interface components {
              * @default []
              */
             engagement_history: components["schemas"]["EngagementHistoryItem"][];
+            /**
+             * Custom Engagements
+             * @default []
+             */
+            custom_engagements: components["schemas"]["CustomEngagementRead"][];
             pay_it_forward: components["schemas"]["PayItForwardSummary"];
             /**
              * Audit
@@ -14596,6 +14701,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InteractionRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_custom_engagements_alumni__alumni_id__custom_engagements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alumni_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomEngagementRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_custom_engagement_alumni__alumni_id__custom_engagements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alumni_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomEngagementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomEngagementRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_custom_engagement_alumni__alumni_id__custom_engagements__custom_engagement_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alumni_id: number;
+                custom_engagement_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
