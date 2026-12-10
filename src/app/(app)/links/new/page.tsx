@@ -36,7 +36,7 @@ export default async function NewLinkPage() {
       <AccessCheckError
         status={auth.httpStatus}
         breadcrumb={[
-          { label: "Internship Links", href: "/links" },
+          { label: "Job and Internship Links", href: "/links" },
           { label: "Add link" },
         ]}
       />
@@ -50,7 +50,7 @@ export default async function NewLinkPage() {
     <>
       <Topbar
         breadcrumb={[
-          { label: "Internship Links", href: "/links" },
+          { label: "Job and Internship Links", href: "/links" },
           { label: "Add link" },
         ]}
       />

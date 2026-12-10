@@ -437,7 +437,7 @@ export default function SurveyConfirmPage({
            reads as though their edits were thrown away — and whatever they add
            lands in the same `edits` map, which is what makes the submission one
            request. `links` is shared for the same reason: entries added in the
-           "Jobs & internships" section are still here, and go out in the one
+           "Job and Internship links" section are still here, and go out in the one
            links call `handleSubmit` already makes. */
         <WaysToHelp
           firstName={firstName}

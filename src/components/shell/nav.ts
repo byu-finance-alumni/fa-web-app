@@ -63,7 +63,7 @@ export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard" },
   // EXPERIMENT (experiment/top-nav): eleven top-level entries fitted down a
   // sidebar, where vertical space is cheap and a long list reads fine. Across a
-  // bar they crowd, and "Internship Links" wrapped to two lines on a 1900px
+  // bar they crowd, and "Job and Internship Links" wrapped to two lines on a 1900px
   // screen. Regrouped to eight, on ONE rule: an entry stays top-level if it is
   // somewhere staff work out of daily, and moves into a group if it is a place
   // they visit for a reason.
@@ -78,9 +78,10 @@ export const NAV: NavItem[] = [
       { href: "/friends", label: "Friends" },
     ],
   },
-  // Outreach (#887): Events and NetTreks under one entry, at the owner's
-  // request. Named "Outreach" rather than "Activities" because Insights already
-  // holds an "Activity" page and the two would read as the same thing.
+  // Engagement (#887; was "Outreach" until fa-web-app#999): Events and
+  // NetTreks under one entry, at the owner's request. Not "Activities" because
+  // Insights already holds an "Activity" page and the two would read as the
+  // same thing. The rename is the LABEL only: routes stay under /outreach.
   // NetTreks is Amy's per-area NetTrek Hosts / Area Alumni reports. Every
   // backend route behind it is gated on `alumni.export` — the reports are lists
   // of named alumni with contact details, built to be downloaded — so the entry
@@ -88,7 +89,7 @@ export const NAV: NavItem[] = [
   // stays visible to everyone, so the group always appears.
   {
     href: "/events",
-    label: "Outreach",
+    label: "Engagement",
     children: [
       { href: "/events", label: "Events" },
       // The Outreach interest lists — who said on the survey they would come
@@ -131,10 +132,10 @@ export const NAV: NavItem[] = [
       },
     ],
   },
-  // Map, Statistics, Activity and Internship Links: places you go to look at
+  // Map, Statistics, Activity and Job and Internship Links: places you go to look at
   // something, rather than places you work out of. Seven top-level entries now.
   //
-  // Internship Links (api #441) moved in here at the owner's request. The code
+  // Job and Internship Links (api #441) moved in here at the owner's request. The code
   // comment it arrived with argued for keeping it top-level — a browsing surface
   // rather than a one-off admin task — which was the right call down a sidebar
   // where an eighth entry costs nothing. Across a bar it is one of the widest
@@ -164,7 +165,7 @@ export const NAV: NavItem[] = [
       },
       {
         href: "/links",
-        label: "Internship Links",
+        label: "Job and Internship Links",
         capability: CAPABILITY.SURVEYS_MANAGE,
       },
     ],

@@ -7,6 +7,7 @@ import { Check, Pencil, Trash2, X } from "lucide-react";
 import {
   addEducation,
   addEmploymentRole,
+  addCustomEngagement,
   addEventAttendance,
   addInteraction,
   updateInteraction,
@@ -16,6 +17,7 @@ import {
   addTag,
   addTask,
   archiveAlumni,
+  deleteCustomEngagement,
   deleteEducation,
   deleteEmploymentRole,
   deleteLeadership,
@@ -40,6 +42,13 @@ import {
   TAG_OPTIONS,
 } from "@/constants/dropdowns";
 import { chipTone } from "@/components/alumni/tag-tone";
+import {
+  MONTH_NAMES,
+  canManageCustomChip,
+  customEngagementChipTitle,
+  formatEngagementMonth,
+  type CustomEngagementChip,
+} from "@/components/alumni/engagement-history";
 import {
   DO_NOT_CONTACT,
   DO_NOT_CONTACT_BANNER_TITLE,
@@ -1967,5 +1976,216 @@ export function TagStatusManager({
         removeAction={removeStatusLabel}
       />
     </div>
+  );
+}
+
+/* ------------------------------------------ custom engagements (api#744) -- */
+
+/** Longest label the API accepts (`custom_engagements.label` is varchar(100)). */
+const ENGAGEMENT_LABEL_MAX = 100;
+
+/**
+ * "Add engagement" (fa-web-api #744): a label typed in by hand plus a month
+ * and year. Shown wherever "Log interaction" is, on the same `canAdd` gate
+ * (`interactions.create`, professors included); the API enforces the same
+ * capability. Saved engagements appear in the Engagement history row.
+ */
+export function AddEngagementButton({
+  alumniId,
+  label = "Add engagement",
+}: {
+  alumniId: number;
+  label?: string;
+}) {
+  const { toast } = useToast();
+  const [open, setOpen] = useState(false);
+  const [state, formAction, pending] = useActionState(
+    addCustomEngagement.bind(null, alumniId),
+    null,
+  );
+  // Defaults to this month; next year is the latest the API takes.
+  const now = new Date();
+  const thisYear = now.getFullYear();
+  useOnSubmitSettled(
+    pending,
+    state?.error,
+    () => {
+      setOpen(false);
+      toast.success("Engagement added.");
+    },
+    () => toast.error(state?.error ?? "Failed to add engagement."),
+  );
+
+  return (
+    <>
+      <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+        {label}
+      </Button>
+      {open ? (
+        <Modal title="Add engagement" onClose={() => setOpen(false)}>
+          <form action={formAction}>
+            <div className="space-y-3">
+              <div>
+                <Label className="mb-1" htmlFor="custom_engagement_label">
+                  Engagement <span className="text-danger-600">*</span>
+                </Label>
+                <Input
+                  id="custom_engagement_label"
+                  name="label"
+                  required
+                  maxLength={ENGAGEMENT_LABEL_MAX}
+                  placeholder="e.g. Case competition host"
+                  autoFocus
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label className="mb-1" htmlFor="custom_engagement_month">
+                    Month <span className="text-danger-600">*</span>
+                  </Label>
+                  <Select
+                    id="custom_engagement_month"
+                    name="month"
+                    required
+                    style={{ colorScheme: "light" }}
+                    defaultValue={String(now.getMonth() + 1)}
+                  >
+                    {MONTH_NAMES.map((m, i) => (
+                      <option key={m} value={String(i + 1)}>
+                        {m}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <div>
+                  <Label className="mb-1" htmlFor="custom_engagement_year">
+                    Year <span className="text-danger-600">*</span>
+                  </Label>
+                  <Input
+                    id="custom_engagement_year"
+                    name="year"
+                    type="number"
+                    required
+                    min={1900}
+                    max={thisYear + 1}
+                    step={1}
+                    defaultValue={thisYear}
+                    style={{ colorScheme: "light" }}
+                  />
+                </div>
+              </div>
+              {state?.error ? (
+                <p className="text-sm text-danger-600">{state.error}</p>
+              ) : null}
+            </div>
+            <FormButtons
+              pending={pending}
+              onCancel={() => setOpen(false)}
+              submitLabel="Add engagement"
+            />
+          </form>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * One custom chip in the Engagement history row. Looks exactly like the other
+ * chips (hover = every month/year). When the viewer may remove at least one
+ * entry behind it, the chip is a button that opens a small dialog listing each
+ * month/year with a "Remove" link on the ones they may remove — the chip-level
+ * counterpart of deleting an interaction, which is how the derived chips go
+ * away (api#715).
+ */
+export function CustomEngagementChipView({
+  alumniId,
+  chip,
+}: {
+  alumniId: number;
+  chip: CustomEngagementChip;
+}) {
+  const { toast } = useToast();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const [busy, setBusy] = useState<number | null>(null);
+  const title = customEngagementChipTitle(chip);
+
+  if (!canManageCustomChip(chip)) {
+    return (
+      <Badge variant="tag" title={title}>
+        {chip.label}
+      </Badge>
+    );
+  }
+
+  function remove(id: number) {
+    setBusy(id);
+    startTransition(async () => {
+      const res = await deleteCustomEngagement(alumniId, id);
+      setBusy(null);
+      if (res?.error) {
+        toast.error(res.error);
+      } else {
+        toast.success("Engagement removed.");
+        // The last entry gone takes the chip (and this dialog) with it.
+        if (chip.entries.length === 1) setOpen(false);
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        title={title}
+        aria-label={`${chip.label}: ${title}. Manage`}
+        onClick={() => setOpen(true)}
+        className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-500"
+      >
+        <Badge variant="tag" className="cursor-pointer hover:ring-1 hover:ring-brand-blue-300">
+          {chip.label}
+        </Badge>
+      </button>
+      {open ? (
+        <Modal title={chip.label} onClose={() => setOpen(false)}>
+          <ul className="divide-y divide-gray-100">
+            {chip.entries.map((e) => (
+              <li
+                key={e.custom_engagement_id}
+                className="flex items-center justify-between py-2 text-sm text-gray-900"
+              >
+                <span>{formatEngagementMonth(e.month, e.year)}</span>
+                {e.can_delete ? (
+                  <Button
+                    type="button"
+                    variant="link"
+                    size="sm"
+                    className="h-auto px-0 text-danger-600 hover:text-danger-600"
+                    disabled={pending}
+                    onClick={() => remove(e.custom_engagement_id)}
+                  >
+                    {pending && busy === e.custom_engagement_id
+                      ? "Removing…"
+                      : "Remove"}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex justify-end">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </Button>
+          </div>
+        </Modal>
+      ) : null}
+    </>
   );
 }

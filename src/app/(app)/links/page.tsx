@@ -159,7 +159,7 @@ export default async function LinksPage({
 
   return (
     <>
-      <Topbar title="Internship Links" />
+      <Topbar title="Job and Internship Links" />
       <main className="flex-1 overflow-auto p-4 md:p-6">
         <ScrollToTopOnPageChange offset={offset} />
         {/* Selection mode spans the toolbar (the Edit button), the bar under it

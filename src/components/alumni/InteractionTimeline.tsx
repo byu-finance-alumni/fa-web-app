@@ -9,6 +9,7 @@ import { EntityNotes } from "@/components/notes/EntityNotes";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import {
+  AddEngagementButton,
   AddInteractionButton,
   InteractionRowActions,
 } from "@/components/alumni/ProfileDialogs";
@@ -122,7 +123,7 @@ function InteractionNotes({
  * first. Distinct from `ProfileActivity`, which merges audit events in. Editors
  * can log, edit, and delete from here; view-only users see a read-only history.
  *
- * `canAdd` gates ONLY the "+ Log interaction" control — it's the broad edit tier
+ * `canAdd` gates ONLY the "+ Log interaction" and "Add engagement" controls — it's the broad edit tier
  * PLUS professors (view_only), who the backend allows to POST interactions
  * (fa-web-api#129). `canEdit` (the broad edit tier, includes students) gates the
  * per-row edit/delete affordances: the API only exposes a `logged_by` display
@@ -191,11 +192,17 @@ export function InteractionTimeline({
             </Select>
           ) : null}
           {canAdd ? (
-            <AddInteractionButton
-              alumniId={alumniId}
-              label="+ Log interaction"
-              primary
-            />
+            <>
+              {/* fa-web-api #744: a hand-typed engagement + month/year for
+                  the Engagement history row. Same gate as logging an
+                  interaction (professors included). */}
+              <AddEngagementButton alumniId={alumniId} />
+              <AddInteractionButton
+                alumniId={alumniId}
+                label="+ Log interaction"
+                primary
+              />
+            </>
           ) : null}
         </div>
       </div>
