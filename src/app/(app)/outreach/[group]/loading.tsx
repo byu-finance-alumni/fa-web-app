@@ -5,7 +5,7 @@ import { TableSkeleton } from "@/components/shared/Skeletons";
 export default function Loading() {
   return (
     <>
-      <Topbar title="Outreach" />
+      <Topbar title="Engagement" />
       <main className="flex-1 overflow-auto p-4 md:p-6">
         <div>
           <TableSkeleton rows={4} cols={1} />

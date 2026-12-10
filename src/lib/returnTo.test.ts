@@ -225,7 +225,7 @@ describe("#944 every profile source is a valid return target", () => {
   it("accepts an Outreach list that is not in the menu yet (new lists inherit Back)", () => {
     const path = "/outreach/not_built_yet/hosts?sort=company";
     expect(safeReturnPath(path)).toBe(path);
-    expect(returnLabel(path)).toBe("Outreach");
+    expect(returnLabel(path)).toBe("Engagement");
   });
 
   it("still refuses everything outside the app's own lists", () => {
