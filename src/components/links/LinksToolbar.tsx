@@ -241,7 +241,7 @@ export function LinksToolbar({
               ) : null}
 
               <div>
-                <Label className="mb-1.5">Role type</Label>
+                <Label className="mb-1.5">Type</Label>
                 <Select
                   value={f.role_type}
                   onChange={(e) => {
@@ -253,10 +253,10 @@ export function LinksToolbar({
                     // so the user isn't left clicking outside to dismiss it.
                     setMenuOpen(false);
                   }}
-                  aria-label="Role type"
+                  aria-label="Type"
                   style={{ colorScheme: "light" }}
                 >
-                  <option value="">Any role type</option>
+                  <option value="">Any type</option>
                   {ROLE_TYPES.map((r) => (
                     <option key={r} value={r}>
                       {ROLE_TYPE_LABELS[r]}

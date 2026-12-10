@@ -204,7 +204,7 @@ export function LinksTable({
                 Company
               </th>
               <th scope="col" className="px-3 py-2">
-                Role
+                Type
               </th>
               <th scope="col" className="px-3 py-2">
                 Location

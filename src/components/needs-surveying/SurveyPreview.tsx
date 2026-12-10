@@ -168,7 +168,7 @@ function PreviewBody({
   const [openSection, setOpenSection] = useState<string | null>(null);
   const [edits, setEdits] = useState<Fields>({});
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
-  // The "Jobs & internships" screen is part of what an alum meets (#441), so
+  // The "Job and Internship links" screen is part of what an alum meets (#441), so
   // the preview walks through it too — same component, same rules. Plain local
   // state that nothing reads: this dialog posts nothing anywhere.
   const [links, setLinks] = useState<LinkEntry[]>(() => [emptyLinkEntry()]);

@@ -63,7 +63,7 @@ export const NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard" },
   // EXPERIMENT (experiment/top-nav): eleven top-level entries fitted down a
   // sidebar, where vertical space is cheap and a long list reads fine. Across a
-  // bar they crowd, and "Internship Links" wrapped to two lines on a 1900px
+  // bar they crowd, and "Job and Internship Links" wrapped to two lines on a 1900px
   // screen. Regrouped to eight, on ONE rule: an entry stays top-level if it is
   // somewhere staff work out of daily, and moves into a group if it is a place
   // they visit for a reason.
@@ -131,10 +131,10 @@ export const NAV: NavItem[] = [
       },
     ],
   },
-  // Map, Statistics, Activity and Internship Links: places you go to look at
+  // Map, Statistics, Activity and Job and Internship Links: places you go to look at
   // something, rather than places you work out of. Seven top-level entries now.
   //
-  // Internship Links (api #441) moved in here at the owner's request. The code
+  // Job and Internship Links (api #441) moved in here at the owner's request. The code
   // comment it arrived with argued for keeping it top-level — a browsing surface
   // rather than a one-off admin task — which was the right call down a sidebar
   // where an eighth entry costs nothing. Across a bar it is one of the widest
@@ -164,7 +164,7 @@ export const NAV: NavItem[] = [
       },
       {
         href: "/links",
-        label: "Internship Links",
+        label: "Job and Internship Links",
         capability: CAPABILITY.SURVEYS_MANAGE,
       },
     ],
