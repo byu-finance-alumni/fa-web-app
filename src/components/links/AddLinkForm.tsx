@@ -452,7 +452,7 @@ export function AddLinkForm() {
             <div className="grid gap-4 md:grid-cols-2">
               <div>
                 <Label className="mb-1.5" htmlFor={`${ids}-role`}>
-                  Role type
+                  Type
                 </Label>
                 <Select
                   id={`${ids}-role`}
