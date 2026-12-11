@@ -2143,7 +2143,7 @@ export function CustomEngagementChipView({
         title={title}
         aria-label={`${chip.label}: ${title}. Manage`}
         onClick={() => setOpen(true)}
-        className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-500"
+        className="inline-flex rounded-full align-middle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue-500"
       >
         <Badge variant="tag" className="cursor-pointer hover:ring-1 hover:ring-brand-blue-300">
           {chip.label}
