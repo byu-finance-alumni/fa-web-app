@@ -130,7 +130,7 @@ export function returnLabel(path: string): string {
   const outreach = /^\/outreach\/([^/]+)/.exec(pathname);
   if (outreach) {
     const group = OUTREACH_GROUPS.find((g) => g.key === outreach[1]);
-    return group ? group.label : "Outreach";
+    return group ? group.label : "Engagement";
   }
   if (pathname === "/dashboard/other-industries") return "Other industries";
   if (pathname.startsWith("/events/")) return "Event";

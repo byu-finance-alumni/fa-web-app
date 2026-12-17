@@ -21,6 +21,7 @@ export function AlumniProfileTabs({
   interactions,
   notes,
   events,
+  conferences,
   surveys,
   employment,
   education,
@@ -39,6 +40,9 @@ export function AlumniProfileTabs({
   /** Recent events / attendance — its own tab. Pass undefined when the alumnus
    *  has no events and the viewer can't add them, and the tab is hidden. */
   events?: ReactNode;
+  /** Conferences attended (fa-web-api #741 / #742), one line per attendance —
+   *  its own tab. Pass undefined when there are none and the tab is hidden. */
+  conferences?: ReactNode;
   /** Survey tracking history — its own tab. Pass undefined when the alumnus has
    *  no surveys on file, and the tab is hidden. */
   surveys?: ReactNode;
@@ -92,6 +96,7 @@ export function AlumniProfileTabs({
       interactions,
       notes,
       events,
+      conferences,
       surveys,
       designations,
       engagement,
@@ -127,6 +132,9 @@ export function AlumniProfileTabs({
         <TabsTrigger value="interactions">Interactions</TabsTrigger>
         <TabsTrigger value="notes">Notes</TabsTrigger>
         {events ? <TabsTrigger value="events">Events</TabsTrigger> : null}
+        {conferences ? (
+          <TabsTrigger value="conferences">Conferences</TabsTrigger>
+        ) : null}
         {surveys ? (
           <TabsTrigger value="surveys">Surveys</TabsTrigger>
         ) : null}
@@ -154,6 +162,9 @@ export function AlumniProfileTabs({
       <TabsContent value="interactions">{interactions}</TabsContent>
       <TabsContent value="notes">{notes}</TabsContent>
       {events ? <TabsContent value="events">{events}</TabsContent> : null}
+      {conferences ? (
+        <TabsContent value="conferences">{conferences}</TabsContent>
+      ) : null}
       {surveys ? (
         <TabsContent value="surveys">{surveys}</TabsContent>
       ) : null}

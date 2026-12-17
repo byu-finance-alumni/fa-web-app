@@ -120,7 +120,7 @@ function LinkDetailContent({ link, now }: { link: OpportunityLink; now: Date }) 
       <DialogBody>
         <dl className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
           <Field label="Company">{company.label}</Field>
-          <Field label="Role type">{ROLE_TYPE_LABELS[link.role_type]}</Field>
+          <Field label="Type">{ROLE_TYPE_LABELS[link.role_type]}</Field>
           <Field label="Location">{locationDisplay(link)}</Field>
 
           <dt className="text-gray-500">Link</dt>

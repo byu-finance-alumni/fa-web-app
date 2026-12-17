@@ -49,8 +49,8 @@ describe("NetTreks nav entry", () => {
   const hrefs = (caps: string[], role: string = ROLE.STUDENT) =>
     getVisibleNav(role, false, caps).flatMap(leafHrefs);
 
-  it("shares the Outreach menu with Events, the event entries kept together", () => {
-    const outreach = NAV.find((i) => i.label === "Outreach");
+  it("shares the Engagement menu with Events, the event entries kept together", () => {
+    const outreach = NAV.find((i) => i.label === "Engagement");
     expect(outreach?.children?.map((c) => c.label)).toEqual([
       "Events",
       "Event Speakers",
@@ -64,9 +64,9 @@ describe("NetTreks nav entry", () => {
     expect(NAV.some((i) => i.label === "Events" || i.label === "NetTreks")).toBe(false);
   });
 
-  it("keeps Outreach (and Events) for a role without alumni.export", () => {
+  it("keeps Engagement (and Events) for a role without alumni.export", () => {
     const visible = getVisibleNav(ROLE.VIEW_ONLY, false);
-    const outreach = visible.find((i) => i.label === "Outreach");
+    const outreach = visible.find((i) => i.label === "Engagement");
     expect(outreach?.children?.map((c) => c.label)).toEqual(["Events"]);
   });
 

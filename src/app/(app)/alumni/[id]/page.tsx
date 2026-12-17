@@ -27,6 +27,7 @@ import {
   AddRoleButton,
   AddTaskButton,
   ArchiveControls,
+  CustomEngagementChipView,
   DoNotContactBanner,
   DoNotContactControl,
   EducationRowActions,
@@ -39,6 +40,8 @@ import { chipTone } from "@/components/alumni/tag-tone";
 import {
   engagementChipKey,
   engagementChipTitle,
+  mergeCustomEngagements,
+  type CustomEngagementChip,
   type EngagementHistoryItem,
 } from "@/components/alumni/engagement-history";
 import { InteractionTimeline } from "@/components/alumni/InteractionTimeline";
@@ -361,26 +364,38 @@ function EngagementChip({
 
 /** "Engagement history" row under Tags (fa-web-api #715): what the person has
  *  actually done, derived by the API from their interactions (one chip per
- *  type) and events attended ("NetTrek NYC 2026"). Not typed in anywhere;
- *  deleting the interaction or attendance drops the chip. Hover shows the
- *  dates. Same chip style as Tags. Shown to every role that reads the profile,
- *  like the interactions and events it is built from. */
-function EngagementHistoryRow({ items }: { items: EngagementHistoryItem[] }) {
+ *  type) and events attended ("NetTrek NYC 2026"); deleting the interaction or
+ *  attendance drops the chip. After those come the custom engagements staff
+ *  added with "Add engagement" (fa-web-api #744), one chip per label; a viewer
+ *  who may remove one clicks the chip to do it. Hover shows the dates. Same
+ *  chip style as Tags. Shown to every role that reads the profile, like the
+ *  interactions and events it is built from. */
+function EngagementHistoryRow({
+  items,
+  custom,
+  alumniId,
+}: {
+  items: EngagementHistoryItem[];
+  custom: CustomEngagementChip[];
+  alumniId: number;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
         Engagement history
       </span>
-      {items.length ? (
-        items.map((item) => (
-          <EngagementChip
-            key={engagementChipKey(item)}
-            title={engagementChipTitle(item)}
-          >
-            {item.label}
-          </EngagementChip>
-        ))
-      ) : (
+      {items.map((item) => (
+        <EngagementChip
+          key={engagementChipKey(item)}
+          title={engagementChipTitle(item)}
+        >
+          {item.label}
+        </EngagementChip>
+      ))}
+      {custom.map((chip) => (
+        <CustomEngagementChipView key={chip.key} alumniId={alumniId} chip={chip} />
+      ))}
+      {items.length || custom.length ? null : (
         <span className="text-xs text-gray-400">None yet</span>
       )}
     </div>
@@ -583,6 +598,11 @@ export async function AlumniProfileView({
   const c = profile.contact;
   const career = profile.current_career;
   const aid = a.alumni_id;
+  // Custom engagements (fa-web-api #744), one chip per label. An API that
+  // predates them sends no `custom_engagements`; the helper treats that as none.
+  const customEngagementChips = mergeCustomEngagements(
+    profile.custom_engagements,
+  );
   // #937 — Back returns to the list this profile was opened from, filters and
   // all; with no (safe) `from`, to the plain list. The edit screens carry the
   // same `from`, so after a save this button still names the original list.
@@ -909,7 +929,11 @@ export async function AlumniProfileView({
                       ))}
                     </div>
                   ) : null}
-                  <EngagementHistoryRow items={profile.engagement_history} />
+                  <EngagementHistoryRow
+                    items={profile.engagement_history}
+                    custom={customEngagementChips}
+                    alumniId={aid}
+                  />
                 </div>
               </div>
             </div>
@@ -1050,7 +1074,11 @@ export async function AlumniProfileView({
                   ))}
                 </div>
               ) : null}
-              <EngagementHistoryRow items={profile.engagement_history} />
+              <EngagementHistoryRow
+                items={profile.engagement_history}
+                custom={customEngagementChips}
+                alumniId={aid}
+              />
             </div>
           </div>
 
@@ -1668,6 +1696,34 @@ export async function AlumniProfileView({
                       No events attended yet.
                     </p>
                   )}
+                </Panel>
+              ) : undefined
+            }
+            conferences={
+              /* Conferences list (fa-web-api #741 / #742): one line per
+                 conference attended, repeats included — the API never
+                 collapses them. Its own tab, separate from the Engagement
+                 history chips. Hidden when there are none. */
+              profile.conferences.length ? (
+                <Panel title="Conferences">
+                  <ul>
+                    {profile.conferences.map((c, i) => (
+                      <li
+                        key={`${c.event_id}-${i}`}
+                        className="flex items-baseline justify-between gap-3 border-b border-gray-100 py-2.5 last:border-0"
+                      >
+                        <Link
+                          href={`/events/${c.event_id}`}
+                          className="text-sm font-medium text-gray-900 hover:text-brand-blue-600 hover:underline"
+                        >
+                          {c.event_name}
+                        </Link>
+                        <span className="shrink-0 text-xs tabular-nums text-gray-500">
+                          {fmtDate(c.event_date) ?? "No date"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 </Panel>
               ) : undefined
             }

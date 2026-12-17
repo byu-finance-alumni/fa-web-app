@@ -7,11 +7,14 @@ import { ImportWizard } from "@/components/alumni/import/ImportWizard";
 import { PhotoImportWizard } from "@/components/alumni/import/PhotoImportWizard";
 import { UpdateImportWizard } from "@/components/alumni/import/UpdateImportWizard";
 import { DonationsImportWizard } from "@/components/donations/DonationsImportWizard";
+import { ConferenceImportWizard } from "@/components/events/import/ConferenceImportWizard";
 
 type ImportType =
   | "alumni"
   | "alumni-update"
   | "friends"
+  | "conference"
+  | "conference-friends"
   | "photos"
   | "pay-it-forward";
 
@@ -43,6 +46,20 @@ const ALL_OPTIONS: Option[] = [
       "Bulk-add or update non-alumni friends of the program from a spreadsheet.",
   },
   {
+    // fa-web-api #741.
+    value: "conference",
+    label: "CSV: Conference",
+    description:
+      "Add alumni to conferences by Net ID. Columns: Net ID, First name, Last name, Conference (year in the name). Each conference becomes one event.",
+  },
+  {
+    // fa-web-api #742.
+    value: "conference-friends",
+    label: "CSV: Conference Friends",
+    description:
+      "Add non-alumni conference attendees. Matches an existing friend on full name + email or phone, otherwise creates one, and adds them to the conference event.",
+  },
+  {
     value: "photos",
     label: "Photos",
     description:
@@ -63,20 +80,29 @@ const ALL_OPTIONS: Option[] = [
  * The option list is filtered by role so a user never picks an import the
  * backend would 403: CSV Alumni / CSV Update / Friends / Photos need
  * full_access+; Pay It Forward (donations) needs super_admin, matching the
- * donations import gate. The backend re-enforces every one of these on each
- * request.
+ * donations import gate. Conference needs `events.import` (it creates events);
+ * Conference Friends also needs `alumni.create` (it creates friends). The
+ * backend re-enforces every one of these on each request.
  */
 export function ImportHub({
   canFullAccess,
   canDonations,
+  canConference = false,
+  canConferenceFriends = false,
 }: {
   /** engineer / super_admin / full_access — the CSV, Friends, and Photos imports. */
   canFullAccess: boolean;
   /** engineer / super_admin — the Pay It Forward (donations) import. */
   canDonations: boolean;
+  /** `events.import` — the Conference import (fa-web-api #741). */
+  canConference?: boolean;
+  /** `events.import` + `alumni.create` — Conference Friends (fa-web-api #742). */
+  canConferenceFriends?: boolean;
 }) {
   const options = ALL_OPTIONS.filter((o) => {
     if (o.value === "pay-it-forward") return canDonations;
+    if (o.value === "conference") return canConference;
+    if (o.value === "conference-friends") return canConferenceFriends;
     return canFullAccess;
   });
 
@@ -110,6 +136,10 @@ export function ImportHub({
       {selected === "alumni" && <ImportWizard kind="alumni" />}
       {selected === "alumni-update" && <UpdateImportWizard />}
       {selected === "friends" && <ImportWizard kind="friend" />}
+      {selected === "conference" && <ConferenceImportWizard kind="alumni" />}
+      {selected === "conference-friends" && (
+        <ConferenceImportWizard kind="friends" />
+      )}
       {selected === "photos" && <PhotoImportWizard />}
       {selected === "pay-it-forward" && <DonationsImportWizard />}
     </div>

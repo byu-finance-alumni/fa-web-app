@@ -1551,10 +1551,10 @@ describe("toCreateBody", () => {
  * ==================================================================== */
 
 describe("role-type labels", () => {
-  it('spells `both` "Internship & Full-time" for the reader', () => {
-    expect(ROLE_TYPE_LABELS.both).toBe("Internship & Full-time");
+  it('spells `both` "Job & Internship" and `full_time` "Job" for the reader (api#743)', () => {
+    expect(ROLE_TYPE_LABELS.both).toBe("Job & Internship");
     expect(ROLE_TYPE_LABELS.internship).toBe("Internship");
-    expect(ROLE_TYPE_LABELS.full_time).toBe("Full-time");
+    expect(ROLE_TYPE_LABELS.full_time).toBe("Job");
   });
 
   it("leaves the WIRE values alone — the API and the DB CHECK own those", () => {
@@ -1650,7 +1650,7 @@ describe("the Add-link steps", () => {
  * Nav registration
  * ==================================================================== */
 
-describe("the Internship Links nav entry", () => {
+describe("the Job and Internship Links nav entry", () => {
   it("sits under Insights, keeps its wording and its gate", () => {
     const src = read("src/components/shell/nav.ts");
     // It was top-level, on the argument that it is a browsing surface rather
@@ -1665,21 +1665,21 @@ describe("the Internship Links nav entry", () => {
       src.indexOf('label: "Manage"'),
     );
     expect(insights).toContain('href: "/links"');
-    expect(insights).toContain('label: "Internship Links"');
+    expect(insights).toContain('label: "Job and Internship Links"');
     expect(insights).toContain("capability: CAPABILITY.SURVEYS_MANAGE");
     expect(src).not.toContain('label: "Links"');
   });
 
   it("is echoed by the page itself, so the nav and the heading agree", () => {
     expect(read("src/app/(app)/links/page.tsx")).toContain(
-      '<Topbar title="Internship Links" />',
+      '<Topbar title="Job and Internship Links" />',
     );
     expect(read("src/app/(app)/links/loading.tsx")).toContain(
-      '<Topbar title="Internship Links" />',
+      '<Topbar title="Job and Internship Links" />',
     );
     // The Add-link screen breadcrumbs back to the list under the same name.
     expect(read("src/app/(app)/links/new/page.tsx")).toContain(
-      '{ label: "Internship Links", href: "/links" }',
+      '{ label: "Job and Internship Links", href: "/links" }',
     );
   });
 

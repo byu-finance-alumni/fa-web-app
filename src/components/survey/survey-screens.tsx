@@ -1064,7 +1064,7 @@ export function EditFlow({
           record, and the required work is everything above them.
         */}
         <SectionRow
-          title="Jobs & internships"
+          title="Job and Internship links"
           blurb="Optional: share an opening students can apply to"
           onClick={() => openSectionNav(OPPORTUNITY_LINKS_SECTION_ID)}
         />
@@ -1663,7 +1663,7 @@ function PhotoSection({
 /* ------------------------------------------------- opportunity links (#441) - */
 
 /**
- * "Jobs & internships" — the alum offers openings at their company or anywhere
+ * "Job and Internship links" — the alum offers openings at their company or anywhere
  * else, and staff work the resulting list from the Links tab.
  *
  * ⚠️ THIS IS THE APP'S ONLY PUBLIC WRITE OF A URL THAT LATER BECOMES A CLICKABLE
@@ -1737,7 +1737,7 @@ export function OpportunityLinksSection({
             : "text-lg font-semibold text-navy-800"
         }
       >
-        Jobs &amp; internships
+        Job and Internship links
       </Heading>
       <p
         className={
@@ -1949,7 +1949,7 @@ function OpportunityLinkCard({
 
         <LinkField
           id={`${base}-role`}
-          label="Internship or full-time?"
+          label="Job or internship?"
           required
           error={errors.roleType}
         >

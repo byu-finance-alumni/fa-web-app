@@ -820,6 +820,66 @@ export async function deleteInteraction(
   return null;
 }
 
+/**
+ * Add a custom engagement (fa-web-api #744): a label typed in by staff plus a
+ * month and year, shown in the profile's Engagement history row. Same gate as
+ * logging an interaction (`interactions.create`), enforced by the API.
+ */
+export async function addCustomEngagement(
+  alumniId: number,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const label = formData.get("label");
+  const month = Number(formData.get("month"));
+  const year = Number(formData.get("year"));
+  if (typeof label !== "string" || label.trim() === "") {
+    return { error: "Engagement is required." };
+  }
+  if (!Number.isInteger(month) || month < 1 || month > 12) {
+    return { error: "Pick a month." };
+  }
+  if (!Number.isInteger(year)) {
+    return { error: "Enter a year." };
+  }
+  try {
+    await apiPost(`/alumni/${alumniId}/custom-engagements`, {
+      label: label.trim(),
+      month,
+      year,
+    });
+  } catch (e) {
+    return {
+      error: e instanceof ApiError ? e.message : "Failed to add engagement.",
+    };
+  }
+  // A friend's profile renders the same view at /friends/{id}.
+  revalidatePath(`/alumni/${alumniId}`);
+  revalidatePath(`/friends/${alumniId}`);
+  return null;
+}
+
+/** Remove one custom engagement (fa-web-api #744). The API allows the author,
+ *  or anyone with `alumni.edit` — the interaction delete rule. */
+export async function deleteCustomEngagement(
+  alumniId: number,
+  customEngagementId: number,
+): Promise<FormState> {
+  try {
+    await apiDelete(
+      `/alumni/${alumniId}/custom-engagements/${customEngagementId}`,
+    );
+  } catch (e) {
+    return {
+      error:
+        e instanceof ApiError ? e.message : "Failed to remove engagement.",
+    };
+  }
+  revalidatePath(`/alumni/${alumniId}`);
+  revalidatePath(`/friends/${alumniId}`);
+  return null;
+}
+
 export async function addTask(
   alumniId: number,
   _prev: FormState,

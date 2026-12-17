@@ -54,7 +54,7 @@ export function isOutreachListKey(value: string): value is OutreachListKey {
 
 /** The menu label of a landing page ("Alumni Mentors"). */
 export function outreachGroupLabel(group: OutreachGroupKey): string {
-  return OUTREACH_GROUPS.find((g) => g.key === group)?.label ?? "Outreach";
+  return OUTREACH_GROUPS.find((g) => g.key === group)?.label ?? "Engagement";
 }
 
 /** The landing page's URL. */

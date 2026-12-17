@@ -71,7 +71,7 @@ export const DETAILS_MAX = 2000;
  */
 export const MAX_LINKS = 10;
 
-/** Role types in the order the owner listed them (Internship / Full-time / Both). */
+/** Role types in the order the owner listed them (Internship / Full-time / Both). Shown as Internship / Job / Job & Internship since api#743. */
 export const ROLE_TYPES = ["internship", "full_time", "both"] as const;
 
 /**
@@ -81,13 +81,13 @@ export const ROLE_TYPES = ["internship", "full_time", "both"] as const;
  *
  * DISPLAY ONLY. The stored values stay the snake_case codes: `both` is the wire
  * value the API contract and the database CHECK constraint both name, and it is
- * spelled "Internship & Full-time" on screen purely because "Both" reads as a
+ * spelled "Job & Internship" on screen purely because "Both" reads as a
  * riddle out of context. Never let this map leak into a request body.
  */
 export const ROLE_TYPE_LABELS: Record<LinkRoleType, string> = {
   internship: "Internship",
-  full_time: "Full-time",
-  both: "Internship & Full-time",
+  full_time: "Job",
+  both: "Job & Internship",
 };
 
 /**
