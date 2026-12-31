@@ -241,7 +241,7 @@ export interface paths {
          *       2. Inserts a ``login_events`` row (the security log backing the engineer
          *          "Logins" tab; email is snapshotted so the history survives the user's
          *          later deletion).
-         *       3. Clears the rolling failed-login counter for this email (#182) — a real
+         *       3. Clears the rolling failed-login counters for this email (#182) — a real
          *          sign-in is the correct, un-abusable place to reset it, so it no longer
          *          runs on every authenticated request.
          *       4. Claims this sign-in as the account's single active session (#147).
@@ -339,52 +339,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/password/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Password Complete
-         * @description Clear the force-password-change flag for the AUTHENTICATED caller.
-         *
-         *     DEPRECATED (#592) — superseded by ``POST /auth/password/change``, which
-         *     sets the password itself and only then clears the flag. This route clears
-         *     the flag on the caller's word alone, so a user can keep the admin-issued
-         *     temp password and still get through the gate. It is kept ONLY so app builds
-         *     deployed before the switch keep working while both sides roll out.
-         *     TODO(#592 follow-up, added 2026-10-07): delete this route once the app
-         *     calling ``/auth/password/change`` is live in prod.
-         *
-         *     Until then it carries the same session + maintenance gates as the new route
-         *     (appsec review 2026-10-07): it is on the force-change-exempt resolver, so
-         *     without them a superseded or engineer-REVOKED session could still clear the
-         *     flag.
-         *
-         *     EXEMPT from the force-password-change gate (it depends on the exempt
-         *     resolver): this is the very endpoint a flagged user calls to clear the flag,
-         *     so it must remain reachable while ``must_change_password`` is true.
-         *
-         *     Called by the frontend AFTER the user has set a new password via their own
-         *     Supabase session (the actual password change happens client-side). This
-         *     endpoint only flips ``users.must_change_password`` to false, and ONLY for
-         *     the token's own user — it takes no id and so can never clear anyone else's
-         *     flag. Any role may call it (it is a self-service action, not an admin one).
-         *
-         *     Idempotent: a caller whose flag is already false simply gets a 200 and no
-         *     audit row is written.
-         */
-        post: operations["password_complete_auth_password_complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/password/change": {
         parameters: {
             query?: never;
@@ -398,10 +352,7 @@ export interface paths {
          * Password Change
          * @description Finish a FORCED password change server-side (#592).
          *
-         *     Replaces the old two-step flow (the browser set the password through its own
-         *     Supabase session, then told ``/auth/password/complete`` it had) in which the
-         *     API cleared ``must_change_password`` without any evidence the password had
-         *     changed. Here the API sets the password itself through the Supabase Admin
+         *     The API sets the password itself through the Supabase Admin
          *     API and clears the flag only after that succeeded — so a cleared flag always
          *     means the temp password is gone.
          *
@@ -413,8 +364,11 @@ export interface paths {
          *         without ever knowing the old one.
          *       * The token must be the account's ACTIVE session (#147): a superseded or
          *         engineer-revoked session is refused (``session_superseded``) even though
-         *         this route uses the force-change-exempt resolver. Maintenance mode
-         *         refuses it too (503), like any other write.
+         *         this route uses the force-change-exempt resolver. The session must also
+         *         still be LIVE in Supabase: the active-session comparison passes when
+         *         either id is missing, so on its own it would accept a token whose
+         *         session has been ended. Maintenance mode refuses it too (503), like any
+         *         other write.
          *       * Same strength rules as the app's form: at least 8 characters, at most 72
          *         bytes, not the account's email address (case-insensitive). 422.
          *       * Not the current (temporary) password, when that can be checked
@@ -424,8 +378,7 @@ export interface paths {
          *     Rate limited per user (``auth:change_password``, 5/10 min), counted only
          *     once the request has passed the flag and strength checks — a 409 or a
          *     "too short" 422 does not spend the budget; a temp-password guess does. Audited as
-         *     ``password_changed``, like the route it replaces; the password itself is
-         *     never logged or stored here.
+         *     ``password_changed``; the password itself is never logged or stored here.
          */
         post: operations["password_change_auth_password_change_post"];
         delete?: never;
@@ -2864,10 +2817,17 @@ export interface paths {
          *       2. Generate a CSPRNG temp password and set it on the Supabase auth user via
          *          the Admin API (server-side, service-role key). A non-2xx / transport
          *          failure raises ServiceError (502) WITHOUT leaking the upstream response.
-         *       3. On success, clear any hard lock (``locked_at`` / ``locked_reason``) and
-         *          delete the rolling ``login_attempts`` row for that email, so the user can
-         *          log in again immediately.
-         *       4. Audit the action (``reset_password``; actor = the super_admin, entity =
+         *       3. On success, end the target's existing sessions: delete the Supabase
+         *          sessions and stamp ``active_session_id`` with a never-matching sentinel
+         *          (both halves, as in ``revoke_user_sessions``), so a token issued before
+         *          the reset can no longer be used here — including to choose the new
+         *          password through ``POST /auth/password/change``. Signing in with the
+         *          temp password claims a fresh session as usual. Skipped when the actor
+         *          resets their own password.
+         *       4. Clear any hard lock (``locked_at`` / ``locked_reason``) and delete the
+         *          ``login_attempts`` rows for that email, so the user can log in again
+         *          immediately.
+         *       5. Audit the action (``reset_password``; actor = the super_admin, entity =
          *          target user). The password is NEVER logged, audited, or returned in any
          *          channel other than this one-time response body.
          *
@@ -10513,9 +10473,10 @@ export interface components {
          *     and Vercel's IP-geolocation headers. All optional and length-bounded; never
          *     trusted for authorization. Stored on the ``login_events`` row (success) or
          *     ``login_failures`` row (failure) for the engineer Logins tabs, and
-         *     ``ip_address`` is also the source key for the #457 automatic block and the
-         *     #456 abuse alerts. It is caller-supplied, so that block is built to survive a
-         *     forged value (see app/services/login_block.py, property 1). It cannot be
+         *     ``ip_address`` is also part of the sign-in cooldown's key and the source key
+         *     for the #457 automatic block and the #456 abuse alerts. It is
+         *     caller-supplied, so that block is built to survive a forged value (see
+         *     app/services/login_block.py, property 1). It cannot be
          *     replaced by the request's own forwarded address: these routes are called
          *     server-to-server from the frontend, so that address is the frontend's egress
          *     for every legitimate sign-in. ``extra='forbid'`` rejects unknown keys.
@@ -10755,10 +10716,11 @@ export interface components {
          *
          *     ``reason`` is ``ok`` or ``cooldown`` and nothing else, and
          *     ``retry_after_seconds`` is set for ``cooldown`` only. Every field is derived
-         *     from the per-email failure counter (or, for a #457 block, from the source
-         *     address) — never from whether the email is a real account or whether that
-         *     account is hard-locked — so the body is identical for all of them
-         *     (anti-enumeration, see app/services/login_lockout.py). A hard-locked account
+         *     from the failure counter for the submitted email and source address (or, for
+         *     a #457 block, from the source address alone) — never from whether the email
+         *     is a real account or whether that account is hard-locked — so the body is
+         *     identical for all of them (anti-enumeration, see
+         *     app/services/login_lockout.py). A hard-locked account
          *     is refused AFTER authentication instead, with 403 / ``account_locked``.
          *
          *     These routes no longer emit ``locked``; the frontend still shows one generic
@@ -14077,26 +14039,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogoutResponse"];
-                };
-            };
-        };
-    };
-    password_complete_auth_password_complete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PasswordCompleteResponse"];
                 };
             };
         };
