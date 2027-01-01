@@ -152,7 +152,8 @@ const NON_RETURNABLE = new Set<string>(["/login"]);
  * Comparing the RESOLVED origin is the only form that cannot be talked around,
  * because the thing answering is the same parser the browser will use when it
  * performs the navigation. The value returned is the parser's normalised form
- * rather than the raw input, so what we validated is exactly what we emit.
+ * rather than the raw input. That form drops the origin, so it gets one check of
+ * its own: the emitted path must not begin with "//".
  */
 export function safeNextPath(next: string | null | undefined): string {
   if (typeof next !== "string" || next === "") return APP_HOME;
@@ -171,6 +172,10 @@ export function safeNextPath(next: string | null | undefined): string {
 
   if (url.origin !== RESOLUTION_BASE) return APP_HOME;
   if (NON_RETURNABLE.has(url.pathname)) return APP_HOME;
+  // Dot segments collapse during parsing, so a same-origin URL can still have a
+  // PATHNAME that starts with "//". Emitted on its own that string is a
+  // protocol-relative URL, i.e. another origin.
+  if (url.pathname.startsWith("//")) return APP_HOME;
 
   return `${url.pathname}${url.search}${url.hash}`;
 }
